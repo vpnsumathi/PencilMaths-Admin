@@ -5,9 +5,9 @@ import { requireStaffOrTeacher } from '@/lib/auth';
 import { todaysCall } from '@/lib/classSchedule';
 import { redirectWith, text } from '@/lib/form';
 import { syncClass } from '@/lib/meetCheck';
-import { ukNow } from '@/lib/liveClass';
 import { UUID } from '@/lib/options';
 import { createClient } from '@/lib/supabase/server';
+import { ukNow } from '@/lib/ukTime';
 
 // "This is…" and "Not them?" on the Class Schedule page (guide 21, sections 12 and 13), for staff and for the
 // batch's own teacher:

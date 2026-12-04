@@ -49,13 +49,22 @@ createdb "$DB" || { echo "${red}Could not create the test database \"$DB\". Is P
 
 # 2. Supabase's basics, every migration in order, the starting data, then the test helpers.
 out=$("${PSQL[@]}" < "$HERE/database/supabase-stub.sql" 2>&1) || fail_setup "supabase-stub.sql" "$out"
+# The last migration that is already inside "Prod Sql/01_schema.sql" (see its README).
+PROD_SQL_UPTO="20261111000003_handin_server_only.sql"
 if [ "${PROD_SQL:-}" = yes ]; then
   # PROD_SQL=yes: build from the "Prod Sql" folder instead (the one-off scripts for a new Production
   # database), to check they give the same database as the migrations. See "Prod Sql/README.md".
   for f in "$ROOT/Prod Sql/01_schema.sql" "$ROOT/Prod Sql/02_seed.sql"; do
     out=$("${PSQL[@]}" < "$f" 2>&1) || fail_setup "$(basename "$f")" "$out"
   done
-  built="the Prod Sql scripts (01_schema.sql + 02_seed.sql)"
+  # Then, as on Production, each migration dated after the last one inside 01_schema.sql, one by one.
+  later=0
+  for f in "$ROOT"/supabase/migrations/*.sql; do
+    [[ "$(basename "$f")" > "$PROD_SQL_UPTO" ]] || continue
+    out=$("${PSQL[@]}" < "$f" 2>&1) || fail_setup "$(basename "$f")" "$out"
+    later=$((later + 1))
+  done
+  built="the Prod Sql scripts (01_schema.sql + 02_seed.sql) and $later later migration scripts"
 else
   # Migrations in supabase/migrations and its AI/ folder, together in date order (by file name).
   migrations=()

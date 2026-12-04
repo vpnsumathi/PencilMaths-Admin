@@ -35,16 +35,6 @@ export function times12(text: string | null | undefined) {
   return text.replace(/(?<![\d:.])([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?![\d:]|\s?[AaPp]\.?[Mm])/g, (_, h, m) => clock12(`${h}:${m}`));
 }
 
-// A moment → the UK clock time, 24-hour "17:02", for sorting and comparing (not for showing).
-export function ukTime24(value: string | Date) {
-  return new Date(value).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/London' });
-}
-
-// A moment → the clock time it was in the UK, "5:02 PM".
-export function formatClock(value: string | null | undefined) {
-  return value ? clock12(ukTime24(value)) : '';
-}
-
 // A class time "17:00:00" → "5:00 PM", for showing.
 export function formatTime(value: string | null | undefined) {
   return value ? clock12(value) : '';

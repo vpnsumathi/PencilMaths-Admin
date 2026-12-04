@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Field } from '@/components/Field';
 import ui from '@/components/ui.module.css';
+import { MAX_MARK } from '@/lib/options';
 import { completeLesson } from './actions';
 
 export type LessonSheet = { id: string; slot: number; code: string; url: string | null; sent: boolean };
@@ -63,7 +64,7 @@ export function CompleteLesson({ batchId, lesson, sheets, students, today, term,
                 {ticked.includes(s.id) && (
                   <span style={{ display: 'flex', gap: 6, alignItems: 'center', marginLeft: 'auto' }}>
                     <span className={ui.muted}>out of</span>
-                    <input name={`max_mark_${s.id}`} type="number" min={0.5} step="0.5" defaultValue={10}
+                    <input name={`max_mark_${s.id}`} type="number" min={0.5} max={MAX_MARK} step="0.5" defaultValue={10}
                       className={ui.input} style={{ width: '6em' }} aria-label={`Hw-${s.slot} maximum mark`} />
                   </span>
                 )}

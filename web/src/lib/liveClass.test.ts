@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  buildLive, classTimes, familyAccounts, isFinal, meetFindings, teacherStretches, ukMoment, ukNow, type Expected, type InCall,
+  buildLive, classTimes, familyAccounts, isFinal, meetFindings, teacherStretches, type Expected, type InCall,
 } from './liveClass.ts';
+import { ukMoment, ukNow } from './ukTime.ts';
 
 const WINDOW = { before_minutes: 15, after_minutes: 60, late_minutes: 10 };
 const expected: Expected[] = [

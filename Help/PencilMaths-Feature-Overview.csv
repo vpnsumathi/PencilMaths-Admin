@@ -1,0 +1,107 @@
+﻿User,Area,Feature,Description,Who
+Admin & Office,Getting started,Sign in and reset password,Sign in at the PencilMaths login page with your email and password. Use Forgot password to get a reset link by email.,All office staff
+Admin & Office,Getting started,Side menu,Every page is one click away from the menu on the left (a menu button on phones). The Messages link shows a red number when a student has replied.,All office staff
+Admin & Office,Dashboard,Today band,"Shows today's classes on a timeline, classes that finished without attendance, the classes live now (problems first, such as a teacher not in the call) and the next classes to start.",All office staff
+Admin & Office,Dashboard,This week tiles,"Four tiles: current students, attendance this week, homework on time and open enquiries, each with a 6-week trend line and a comparison with last week.",All office staff
+Admin & Office,Dashboard,Needs you,"The 5 most urgent groups of things to do, such as attendance not taken, students falling behind on homework, work to mark or a Lesson Tracker behind plan. Each one links to the page that sorts it out.",All office staff
+Admin & Office,Dashboard,At a glance and quick actions,"Enquiry stages, batch places used and the week so far, plus quick buttons to add a student, add an enquiry or create an extra class.",All office staff
+Admin & Office,Dashboard,WhatsApp nudge,"For a student with 2 or more overdue homework, opens WhatsApp with a ready reminder to the parent. Nothing is sent until you press send in WhatsApp.",All office staff
+Admin & Office,Enquiries,Enquiry list and stages,"Keep track of families who have asked about tutoring. Move each lead through New, Assessment sent, Assessment returned, Results shared and Confirmed, or mark it Not proceeding.",All office staff
+Admin & Office,Enquiries,Enquiry history,"Every change of stage is kept with the date and who made it, so you can see the full story of each lead.",All office staff
+Admin & Office,Enquiries,Convert to student,"With one click a confirmed lead becomes a student, with their family, parent and subjects filled in. You then choose their batches.",All office staff
+Admin & Office,Students,Student list,Search by name or code and filter by status (students who have left are hidden by default). Shows attendance and homework rates and flags students who need a batch or teacher.,All office staff
+Admin & Office,Students,Add or edit a student,"Save the student, main parent, subjects, batch and teacher in one form. The app warns when a student with the same details may already exist.",All office staff
+Admin & Office,Students,Student page,"One page per student with their details, classes, attendance card, extra classes, homework, notes and messages.",All office staff
+Admin & Office,Students,Student login (portal access),"Invite a student or parent to the student login by email. Brothers and sisters can share one family login, and you can resend the invite or remove access.",All office staff
+Admin & Office,Students,Google Drive folders,Each student gets their own Google Drive folder for homework. Create missing folders on the Students list makes any that are missing in one go.,All office staff
+Admin & Office,Students,Homework submit link,Copy a student's personal link or send it on WhatsApp. The family opens it on a phone to submit homework photos or files without signing in.,All office staff
+Admin & Office,Students,Students by subject and year,Charts under the Students table show how many students take each subject and are in each year group.,All office staff
+Admin & Office,Teachers,Teacher list,"See every teacher with their code, subject, year groups, status and how many batches and students they have.",All office staff
+Admin & Office,Teachers,Add or edit a teacher,"Save a teacher's name, email, subject, year groups and status (for example On leave or Left).",All office staff
+Admin & Office,Teachers,Teacher login,Send a teacher an invite to sign in. Teachers then see only their own batches and students. You can resend the invite or remove access.,Admins only
+Admin & Office,Batches,Batch list,"Open batches with their teacher, weekly times, Join class link, places used and lesson plan progress. Closed batches are listed in their own section underneath.",All office staff
+Admin & Office,Batches,Create a batch,"Create a batch with its subject, year, teacher, places and weekly class times. The app refuses a class time the teacher already has at the same day and start time.",All office staff
+Admin & Office,Batches,Batch page,"One page per batch with its students, lesson plan, homework, attendance, class notes and Google Classroom. Collapsible sections keep it tidy.",All office staff
+Admin & Office,Batches,Close or reopen a batch,Close a batch once it has no students; it moves to the Closed batches section and can be reopened later.,All office staff
+Admin & Office,Google Classroom and Meet,Class link,Paste a Google Classroom or Google Meet link on a batch so students and the teacher get a Join class button.,All office staff
+Admin & Office,Google Classroom and Meet,Create Google Classroom,Create the batch's Google Classroom class from the app. It also invites the teacher and makes the batch's Google Meet room.,All office staff
+Admin & Office,Google Classroom and Meet,Meet room,"Each batch has a Google Meet room made by the app. At class time Join class opens it, so the app can see who is in the call. Recreate room gives a fresh link if needed.",All office staff
+Admin & Office,Class Schedule,Live now,"A card for each class on now, showing how many students are in the Google Meet call and a red warning if the teacher has not joined after 5 minutes.",All office staff
+Admin & Office,Class Schedule,Class details,"For a live class, lists the teacher and each student with what Google Meet saw, whether they pressed Join class and their attendance. WhatsApp parent appears for a student not seen.",All office staff
+Admin & Office,Class Schedule,Unidentified guests,"People in the call the app can't match. Choose who they are with This is... and the app remembers them, or links a phone caller for that class only.",All office staff
+Admin & Office,Class Schedule,Today and This week,"A timeline of today's classes (Later, Starting soon, Live, Done) and the weekly timetable from Monday to Sunday.",All office staff
+Admin & Office,Attendance,Automatic check-in,"Students are checked in when they join the class's Google Meet call, or when they press Join class. Up to 10 minutes after the start is Present, later is Late.",All office staff
+Admin & Office,Attendance,Taking attendance on the batch page,"Tick Present, Late or Absent and save. Save and mark the rest absent finishes the class. Changing a saved mark needs a reason, and every change is kept.",All office staff
+Admin & Office,Attendance,Attendance page,"Every batch's attendance with filters for dates, batch, student and teacher. Includes a grid per batch, a list of every mark, corrections and Export CSV.",All office staff
+Admin & Office,Attendance,Needs attention,"Lists attendance to confirm, classes with no attendance taken, Meet checks to review and students absent 2 or more classes in a row.",All office staff
+Admin & Office,Attendance,Teachers' join record,"Records when each teacher joined the Meet call, minutes in the call and drop-outs, for record keeping. Staff can correct it with a reason.",All office staff
+Admin & Office,Attendance,Student attendance card,"On each student page, one line of squares per class shows every class attended, late or absent, with warnings for repeated absences.",All office staff
+Admin & Office,Lesson plan,Lesson plan on the batch page,"Pick Term and Module to see each lesson. Start a lesson, then Mark completed to send its homework worksheets (Hw-1, Hw-2, Hw-3) to every student in the batch.",All office staff
+Admin & Office,Lesson plan,Give past homework,"A student who joins late can be given older homework they missed, for one homework or several at once.",All office staff
+Admin & Office,Lesson Tracker,Set Lesson Tracker,"Give every class of the lesson plan a date in one go, from a start date and the batch's teaching days. Holidays and the end of the school year are skipped.",Admins only
+Admin & Office,Lesson Tracker,Lesson plan with dates,"See the whole plan, term by term, with each lesson's planned date, status and a label such as Early, On time, Late or Overdue.",All office staff
+Admin & Office,Lesson Tracker,Download Excel,"Download the lesson plan with dates as an Excel file, with one sheet per term and real dates you can sort and filter.",Admins only
+Admin & Office,Homework,Set homework,"Set homework for a batch by hand with a title, dates, maximum mark and worksheet files. Every student in the batch gets it as Assigned.",All office staff
+Admin & Office,Homework,See what was submitted,"Each homework shows every student's status: Assigned, Submitted, Corrected or Excused, with their submitted files.",All office staff
+Admin & Office,Homework,Mark in the browser,"Open a student's submitted work and mark it with a pen, highlighter, ticks, crosses and text. Save & send returns the corrected sheet and the mark to the student.",All office staff
+Admin & Office,Homework,Corrected sheet and marks,Enter a mark and optionally upload a corrected sheet. Save & close keeps it to send later. Excuse a student who doesn't need to do it.,All office staff
+Admin & Office,Homework,Delete homework,Remove a homework set by mistake. The results go but the files stay in Google Drive.,All office staff
+Admin & Office,Homework Tracker,Batch view,"Choose Year and Batch to see a grid of students by homework, a tab per term, with tiles for Assigned, Overdue, Submitted, Corrected and Not given.",All office staff
+Admin & Office,Homework Tracker,Student view,"Choose a student to see their full homework history for the school year, with completion, on-time and average-mark rates and a Needs action list.",All office staff
+Admin & Office,Homework Tracker,Upcoming homework,"Shows homework expected in the coming days from the Lesson Tracker, and any homework that was never sent when a lesson was completed.",All office staff
+Admin & Office,Extra classes,Create an extra class,Create a one-off class such as a catch-up for one or more students. A clash check warns about or refuses times that clash for the teacher or students.,All office staff
+Admin & Office,Extra classes,Extra class page,"Details, Meet room, attendance and history for each extra class. Reschedule, create again, cancel (with a reason) or restore it.",All office staff
+Admin & Office,Extra classes,Extra classes page,"Every extra class with filters, tiles (Upcoming, Live now, Mark attendance, Done, No-shows, Cancelled), Needs attention, History and Export CSV.",All office staff
+Admin & Office,Class notes,Class notes and documents,"Add a note, document (up to 50 MB) or link to a batch, optionally for one lesson plan topic. Students see it under Class Notes/Documents.",All office staff
+Admin & Office,Class notes,Notes for chosen students,Choose whether a note is for the whole batch or only ticked students.,All office staff
+Admin & Office,Class notes,Personal notes,"From a student's page, add a note just for that student, for example a progress report or a holiday pack.",All office staff
+Admin & Office,Messages,Messages inbox,"Private messages between the office and each student. Tabs for Needs reply, All and Sent to groups, with unread markers shared by the whole office.",All office staff
+Admin & Office,Messages,New message,"Send a message to chosen students, a batch, a year group or all current students. Each student gets their own private copy and can reply.",All office staff
+Admin & Office,Messages,Conversation,"See the whole conversation with a student, whether they have seen your message and whether a reply came from the family login. You can remove your own messages.",All office staff
+Admin & Office,Subjects,Subjects and curriculum,"Add, rename, reorder or turn off subjects, and manage each subject's curriculum topics by year group.",Admins only
+Admin & Office,Lesson library,Import a lesson plan,Import the term lesson plan spreadsheet for a subject and year. Importing again updates it without losing anything already taught.,Admins only
+Admin & Office,Lesson library,Upload worksheets,Upload the homework worksheet PDFs in one go. Each file is matched to its homework code and stored in Google Drive.,Admins only
+Admin & Office,Lesson library,Delete from the library,"Delete a lesson, homework code, worksheet or a whole plan, but only while no class has used it, so no history is lost.",Admins only
+Admin & Office,Settings,Staff,"See who can sign in to the portal, change a colleague's role, and deactivate or reactivate an account.",Admins only
+Admin & Office,Settings,Bulk import,"Add students, batches, teachers and class times from a spreadsheet. Check file shows what will happen before anything is saved.",Admins only
+Admin & Office,Settings,Google Drive connection,Check that the app is connected to the PencilMaths Google Drive.,Admins only
+Teacher,Getting started,Teacher login,"Accept the invite email from the office, choose a password and sign in. You only ever see your own batches and students.",Teachers
+Teacher,Getting started,Teacher menu,"Dashboard, My batches, My students, Attendance, Homework Tracker, Class Schedule and Extra classes.",Teachers
+Teacher,Dashboard,Next class,"Shows your next class, or the one on now, with a Join class button that opens the class's Google Meet room at class time.",Teachers
+Teacher,Dashboard,Your tiles and Needs you,"Your students, attendance and homework this week, plus what needs you: attendance not taken, work to mark, students falling behind and Lesson Tracker behind.",Teachers
+Teacher,Dashboard,Extra class updates,Shows extra classes waiting for attendance and any changes the office made to your extra classes in the last 48 hours.,Teachers
+Teacher,My batches,Batch list,Your open batches with their weekly times and Join class.,Teachers
+Teacher,My batches,Batch page,"Your batch's students, lesson plan, homework, attendance and class notes. Join class (Meet) appears at class time.",Teachers
+Teacher,Lesson plan,Start and complete lessons,"Start a lesson, then Mark completed to send its homework worksheets to every student. Undo moves a lesson back a step.",Teachers
+Teacher,Lesson plan,Lesson plan with dates,"See when each lesson is planned and whether the class is Early, On time, Late or Overdue against the Lesson Tracker.",Teachers
+Teacher,Homework,Set homework,"Set homework by hand, add or remove homework files, and give past homework to students who joined late.",Teachers
+Teacher,Homework,Mark homework,"Open each submitted file with Mark, mark it on screen with pen, ticks and text, then Save & send the corrected sheet and mark.",Teachers
+Teacher,Homework,Send a corrected sheet,"Upload a corrected sheet and enter the mark, or send a sheet you saved earlier with Save & close.",Teachers
+Teacher,Homework Tracker,Batch and Student views,"See your batches' homework as a grid of students by homework, or one student's history, with rates and what needs action. Read only.",Teachers
+Teacher,Attendance,Take attendance,"Students who joined the Meet call or pressed Join class are already ticked. Confirm Present, Late or Absent and save; changing a saved mark needs a reason.",Teachers
+Teacher,Attendance,Attendance page,"Your batches' attendance with filters and a grid per batch, plus a Teachers tab with your own Meet join records.",Teachers
+Teacher,Attendance,Refresh from Meet,Ask Google Meet again who was in the call before you save attendance.,Teachers
+Teacher,Class Schedule,Your Class Schedule,"Your classes live now with who is in your Meet call, today's classes, your extra classes this week and your weekly timetable.",Teachers
+Teacher,Class Schedule,Link people in your call,"Tell the app who an unknown person in your Meet call is with This is..., or correct a wrong match with Not them?",Teachers
+Teacher,Extra classes,Your extra classes,"See the extra classes you teach, join them at class time and take their attendance. Ask the office to move or cancel one.",Teachers
+Teacher,Class notes,Add class notes,"Add notes, documents or links to your own batches, for the whole batch or chosen students, and remove them.",Teachers
+Teacher,My students,Student list and page,"Students in your batches only, with their attendance and homework rates for your classes and a link to the Homework Tracker.",Teachers
+Teacher,Files,Open files through the app,"Submitted work, corrected sheets and class documents open through PencilMaths, so you don't need access to the PencilMaths Google Drive.",Teachers
+Student & Family,Getting started,Student or family login,"Accept the invite email, choose a password and sign in. Use Change password or Forgot password at any time.",Students and families
+Student & Family,Getting started,One login for brothers and sisters,A parent with several children uses one login and picks a child with Switch child. Everything on screen then shows that child.,Students and families
+Student & Family,Getting started,Menu on a phone,"On a phone the menu sits at the bottom of the screen: Home, Classes, Homework, Notes and Messages. The account button at the top has Switch child, Lesson plan, Change password and Sign out.",Students and families
+Student & Family,Home,Up next,"Your next class with its day, time, teacher and topic. At class time it becomes a big I'm here, open class button.",Students and families
+Student & Family,Home,To do,"Up to 3 homework to submit, overdue first, plus any new messages.",Students and families
+Student & Family,Home,This week,"Monday to Sunday with dots for classes, homework due and extra classes.",Students and families
+Student & Family,Home,Recently corrected and Latest notes,Your marks from the last 14 days and the newest class or personal notes.,Students and families
+Student & Family,Home,My classes,"A card per class with the teacher, times, current topic, next lesson, attendance and homework left.",Students and families
+Student & Family,Classes,Join class,"Press I'm here, open class from 15 minutes before the start to check in and open the class's Google Meet. At other times Open classroom opens Google Classroom.",Students and families
+Student & Family,Classes,Attendance,"How many classes you attended over the last 12 weeks, with any late or absent marks.",Students and families
+Student & Family,Classes,Extra classes,"Upcoming extra classes (such as catch-ups) with their times and join button, and the ones already taken with the result.",Students and families
+Student & Family,Homework,My homework,"Tabs for Assigned, Submitted and Corrected. Each homework shows the date it was assigned, the due date and its worksheet.",Students and families
+Student & Family,Homework,Submit homework,Take photos or choose files and press Submit. Several photos are joined into one PDF for your teacher.,Students and families
+Student & Family,Homework,Corrected work,"See your mark, the file you submitted and the corrected sheet from your teacher.",Students and families
+Student & Family,Homework,Submit link on WhatsApp,"Families can also submit homework from the personal link the office sends on WhatsApp, without signing in.",Students and families
+Student & Family,Lesson Plan,Lesson plan,"Your class's lessons term by term, with the planned date, status and the date each lesson was completed.",Students and families
+Student & Family,Class Notes,Class Notes/Documents,"Notes, documents and links from your teachers and the office, newest first. Notes just for you are marked Just for you or sit under Personal.",Students and families
+Student & Family,Messages,Messages,Private messages with the PencilMaths office. Read them and reply; a red number shows when something is new.,Students and families

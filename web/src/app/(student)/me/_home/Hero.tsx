@@ -4,8 +4,9 @@ import { clock12 } from '@/lib/format';
 import type { ClassWindow } from '@/lib/classLink';
 import { JoinClassButton } from '../classes/JoinClassButton';
 import { JoinExtraButton } from '../classes/JoinExtraButton';
-import { dayName, shortDate, startsIn, ukClockOf, type NextLesson, type Upcoming } from './model';
+import { dayName, shortDate, startsIn, type NextLesson, type Upcoming } from './model';
 import h from './home.module.css';
+import { ukClock } from '@/lib/ukTime';
 
 const plus = (time: string, minutes: number) => {
   const [hh, mm] = time.split(':').map(Number);
@@ -55,7 +56,7 @@ export function Hero({ hero, window, lessons, hasClasses, now }: {
         <dl className={h.meta}>
           <div><dt>Teacher</dt><dd>{x.teacher}</dd></div>
           <div><dt>Length</dt><dd>{x.length_minutes} minutes</dd></div>
-          {!hero.open && <div><dt>Check in from</dt><dd>{ukClockOf(x.opens_at)}</dd></div>}
+          {!hero.open && <div><dt>Check in from</dt><dd>{ukClock(x.opens_at)}</dd></div>}
         </dl>
         {x.note && <p className={h.note}><strong>From PencilMaths:</strong> {x.note}</p>}
         {hero.open ? (

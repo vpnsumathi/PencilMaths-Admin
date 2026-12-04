@@ -4,13 +4,15 @@ import { Field } from '@/components/Field';
 import { StatusBadge } from '@/components/StatusBadge';
 import ui from '@/components/ui.module.css';
 import { formatDate } from '@/lib/format';
-import { todayInUk } from '@/lib/options';
+import { MAX_MARK } from '@/lib/options';
+import { fetchAll } from '@/lib/supabase/fetchAll';
 import { createClient } from '@/lib/supabase/server';
 import { CorrectionPicker } from './CorrectionPicker';
 import { MarkButtons } from './MarkButtons';
 import {
   addHomeworkFile, createHomework, deleteHomework, giveHomework, markHomework, removeHomeworkFile, sendMarkedDraft,
 } from './actions';
+import { ukDate } from '@/lib/ukTime';
 
 // Label and badge colour for each homework status (the database values stay pending/received/marked/excused).
 const STATUS: Record<string, { tone: string; label: string }> = {
@@ -42,29 +44,37 @@ export async function HomeworkSection({ batchId, members, teacher = false }: { b
     .order('set_on', { ascending: false })
     .order('created_at', { ascending: false });
   const sheetIds = (sheets ?? []).map((s) => s.id);
-  // The three lookups below only need the homework ids, so they run at the same time.
-  const none = { data: [] };
-  const [{ data: allFiles }, { data: drafts }, { data: sheetFiles }] = sheetIds.length
+  // The three lookups below only need the homework ids, so they run at the same time. Each is read in pages
+  // of 1,000 (fetchAll), because a long-running batch soon has more files than Supabase sends at once (audit R3).
+  const none = { data: [], error: null, truncated: false };
+  const [{ data: allFiles, error: filesError }, { data: drafts }, { data: sheetFiles }] = sheetIds.length
     ? await Promise.all([
         // What students handed in, and the teacher's corrected sheets.
-        supabase
+        fetchAll((from, to) => supabase
           .from('file_links')
           .select('id, provider, owner_type, owner_id, student_id, url, label')
           .in('owner_type', ['homework_submission', 'homework_correction'])
           .in('owner_id', sheetIds)
-          .order('created_at'),
+          .order('created_at')
+          .order('id')
+          .range(from, to)),
         // Sheets marked in the browser with Save & close: saved, waiting for Send.
-        supabase.from('homework_markups').select('sheet_id, student_id, draft_mark')
-          .in('sheet_id', sheetIds).not('draft_file_id', 'is', null),
+        fetchAll((from, to) => supabase.from('homework_markups').select('sheet_id, student_id, draft_mark')
+          .in('sheet_id', sheetIds).not('draft_file_id', 'is', null)
+          .order('sheet_id').order('student_id')
+          .range(from, to)),
         // The homework sheets themselves (worksheet files and links).
-        supabase
+        fetchAll((from, to) => supabase
           .from('file_links')
           .select('id, provider, owner_id, url, label')
           .eq('owner_type', 'homework_sheet')
           .in('owner_id', sheetIds)
-          .order('created_at'),
+          .order('created_at')
+          .order('id')
+          .range(from, to)),
       ])
     : [none, none, none];
+  if (filesError) console.error('Homework files could not be read:', filesError.message);
   const files = (allFiles ?? []).filter((f) => f.owner_type === 'homework_submission');
   const corrections = (allFiles ?? []).filter((f) => f.owner_type === 'homework_correction');
 
@@ -89,13 +99,13 @@ export async function HomeworkSection({ batchId, members, teacher = false }: { b
           <input name="title" required placeholder="e.g. Fractions worksheet 2" className={ui.input} />
         </Field>
         <Field label="Set on">
-          <input name="set_on" type="date" defaultValue={todayInUk()} className={ui.input} />
+          <input name="set_on" type="date" defaultValue={ukDate()} className={ui.input} />
         </Field>
         <Field label="Due on (optional)">
           <input name="due_on" type="date" className={ui.input} />
         </Field>
         <Field label="Maximum mark (optional)">
-          <input name="max_mark" type="number" min={1} step="0.5" className={ui.input} />
+          <input name="max_mark" type="number" min={1} max={MAX_MARK} step="0.5" className={ui.input} />
         </Field>
         <Field label="Homework file (optional, PDF, Word or photo, 4 MB max)">
           <input name="sheet_file" type="file" accept={SHEET_ACCEPT} className={ui.input} />
@@ -212,7 +222,7 @@ export async function HomeworkSection({ batchId, members, teacher = false }: { b
                             <input type="hidden" name="batch_id" value={batchId} />
                             <input type="hidden" name="sheet_id" value={sheet.id} />
                             <input type="hidden" name="student_id" value={student.id} />
-                            <input name="mark" type="number" min={0} max={sheet.max_mark ?? undefined} step="0.5"
+                            <input name="mark" type="number" min={0} max={sheet.max_mark ?? MAX_MARK} step="0.5"
                               defaultValue={r?.mark ?? ''} className={ui.input} style={{ width: 80 }} aria-label={`Mark for ${student.name}`} />
                             <CorrectionPicker accept={SHEET_ACCEPT} label={`Corrected sheet for ${student.name} (optional)`} />
                             <MarkButtons />

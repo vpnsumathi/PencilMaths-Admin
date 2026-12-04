@@ -7,8 +7,8 @@
 import type { ClassWindow } from '../../../../lib/classLink';
 import type { MyExtra } from '../../../../lib/extraClasses';
 import { clock12 } from '../../../../lib/format.ts';
-import { ukMoment, ukNow } from '../../../../lib/liveClass.ts';
 import type { StudentClass } from '../dashboard';
+import { ukClock, ukDate, ukMoment, ukNow } from '../../../../lib/ukTime.ts';
 
 // ---------- What my_home() sends ----------
 export type HomeToDo = { sheet_id: string; title: string; subject: string; due_on: string | null; overdue: boolean };
@@ -38,14 +38,6 @@ const dateText = (date: string, opts: Intl.DateTimeFormatOptions) =>
 export const longDate = (date: string) => dateText(date, { weekday: 'long', day: 'numeric', month: 'long' });
 // "Tue 18 Nov"
 export const shortDate = (date: string) => dateText(date, { weekday: 'short', day: 'numeric', month: 'short' });
-// A moment → its UK date, "2026-11-20".
-export const ukDateOf = (iso: string) => ukNow(new Date(iso)).date;
-// A moment → its UK clock time, "4:00 PM".
-export const ukClockOf = (iso: string) => {
-  const m = ukNow(new Date(iso)).minute;
-  return clock12(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
-};
-
 // "Good morning", "Good afternoon" (from 12:00) or "Good evening" (from 17:00), by the UK clock.
 export function greeting(now = new Date()) {
   const m = ukNow(now).minute;
@@ -58,7 +50,7 @@ export function startsIn(start: Date, now = new Date()) {
   if (minutes <= 0) return 'now';
   if (minutes < 60) return `in ${minutes} minute${minutes === 1 ? '' : 's'}`;
   const today = ukNow(now).date;
-  const day = ukDateOf(start.toISOString());
+  const day = ukDate(start.toISOString());
   if (day === today) {
     const hours = Math.round(minutes / 60);
     return `in ${hours} hour${hours === 1 ? '' : 's'}`;
@@ -100,7 +92,7 @@ export function upcoming(classes: StudentClass[], extras: MyExtra[], window: Cla
     if (extra.cancelled || Date.parse(extra.ends_at) < now.getTime()) continue;
     const start = new Date(extra.starts_at);
     list.push({
-      kind: 'extra', extra, date: ukDateOf(extra.starts_at), time: ukClockOf(extra.starts_at), start,
+      kind: 'extra', extra, date: ukDate(extra.starts_at), time: ukClock(extra.starts_at), start,
       open: extra.in_window, started: extra.in_window && start.getTime() <= now.getTime(),
     });
   }
@@ -145,7 +137,7 @@ export function weekStrip(classes: StudentClass[], dueWeek: HomeDue[], extras: M
   const monday = addDays(uk.date, 1 - uk.weekday);
   const classDays = new Set(classes.flatMap((c) => c.times.map((t) => t.weekday)));
   const dueDays = new Set(dueWeek.map((d) => d.due_on));
-  const extraDays = new Set(extras.filter((x) => !x.cancelled).map((x) => ukDateOf(x.starts_at)));
+  const extraDays = new Set(extras.filter((x) => !x.cancelled).map((x) => ukDate(x.starts_at)));
   return WEEKDAY_SHORT.map((label, i) => {
     const date = addDays(monday, i);
     return {

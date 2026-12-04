@@ -8,8 +8,9 @@ import { ensureExtraMeetRoom, recreateExtraMeetRoom } from '@/lib/extraMeet';
 import { redirectWith, text } from '@/lib/form';
 import { meetProblem } from '@/lib/google/meet';
 import { syncClass } from '@/lib/meetCheck';
-import { todayInUk, UUID } from '@/lib/options';
+import { UUID } from '@/lib/options';
 import { createClient } from '@/lib/supabase/server';
+import { ukDate } from '@/lib/ukTime';
 
 // Extra classes (guide 24): book, change, cancel and restore (staff), take the register (staff or the class's
 // teacher), and the class's Meet room. Every rule is checked again by the database functions these call.
@@ -53,7 +54,7 @@ export async function studentAbsences(studentIds: string[], subjectId: string): 
   await requireStaff();
   const ids = studentIds.filter((s) => UUID.test(s)).slice(0, 100);
   if (ids.length === 0 || !/^[A-Za-z0-9_-]{1,40}$/.test(subjectId)) return {};
-  const since = new Date(`${todayInUk()}T00:00:00Z`);
+  const since = new Date(`${ukDate()}T00:00:00Z`);
   since.setUTCDate(since.getUTCDate() - 56);
   const supabase = await createClient();
   const { data, error } = await supabase.from('attendance')

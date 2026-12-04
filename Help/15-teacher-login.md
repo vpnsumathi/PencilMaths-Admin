@@ -32,15 +32,18 @@ Only **admins** see the card. Operations and head teacher staff see the teacher'
 
 ## 3. What a teacher sees
 
-The menu has three items: **Dashboard**, **My batches**, **My students**. Their name and "teacher" show at the bottom of the menu.
+The menu has **Dashboard**, **My batches**, **My students**, **Attendance**, **Homework Tracker** (since 22 Nov 2026), **Class Schedule** (since 18 Nov 2026) and **Extra classes**. Their name and "teacher" show at the bottom of the menu.
 
 | Page | For a teacher |
 |---|---|
-| Dashboard | The same tiles and charts, counted only over their batches and students. No enquiries tile or pipeline, no WhatsApp **Nudge** button. |
+| Dashboard | A **Next class** box at the top (since 13 Nov 2026): their next class, or the one on now (from 15 minutes before the start to 60 minutes after), with **Join class**, and their next two classes in other batches below it. Join class shows once the batch has a class link; for a class made with Create Google Classroom, once they have accepted Google's invitation (guide 21 section 11). At class time, for a batch with a Meet room, Join class opens the Meet room instead (since 14 Nov 2026, guide 21 section 12). Then the same tiles and charts, counted only over their batches and students. No enquiries tile or pipeline, no WhatsApp **Nudge** button. |
 | My batches | Their open batches (no Teacher column, no **New batch**). |
-| Batch page | Students, lesson plan (Start, Complete, Undo), **Upload Homework** (set homework, add or remove homework files, give past homework), marks, **🖊️ Mark**, **Send**. No batch settings form, no **Close batch**, no **Delete homework**. Class times show under the title. |
+| Batch page | Students, lesson plan (Start, Complete, Undo), **Upload Homework** (set homework, add or remove homework files, give past homework), marks, **🖊️ Mark**, **Send**. No batch settings form, no **Close batch**, no **Delete homework**. Class times show under the title. At class time, a batch with a Meet room shows **Join class (Meet)**, which opens the batch's Google Meet room (guide 21 section 12). Teachers should join the class this way, so the Class Schedule page sees them in the call. |
+| Class Schedule | Their own classes only (since 18 Nov 2026, guide 21 section 13): Live now with **Join class**, **Open attendance** and who is in their Meet call, Today, their extra classes this week and their weekly timetable. They can link people in their own class's call with **This is…** / **Not them?** (guide 21 section 14), to themselves or their batch's students only. No WhatsApp parent, parents' details or ring (staff only). |
+| Attendance | Their own batches' attendance (guide 21 section 10). Since 19 Nov 2026 also a **Teachers** tab with only their own join records (on time, late, minutes in the call, drop-outs), kept for record keeping, not to assess them, and **Needs attention** lists their classes that Google Meet didn't confirm (guide 21 section 15). On a batch's or extra class's attendance they can press **Refresh from Meet**; they can't correct their own join record (the office can, with a reason). |
+| Homework Tracker | Since 22 Nov 2026 (guide 26 section 9): their own open batches only. Batch view (students x homework) and Student view of the students in the batch now, with their homework in this teacher's batches only. Read only. |
 | My students | Students in their batches, with the subject and batch they have with this teacher only. No **Add student**. |
-| Student page | A short read-only page: code, year, school, status, attendance and homework rates for their classes, and **Classes with you** linking to the batch. |
+| Student page | A short read-only page: code, year, school, status, attendance and homework rates for their classes, **Classes with you** linking to the batch, and a **Homework Tracker** button. |
 | Teachers, Enquiries, Subjects, Lesson library, Staff, Google Drive, new student/batch pages | Not available: they go back to the dashboard. |
 
 Files (hand-ins, corrected sheets, homework sheets) open through the app (`/files/…`) for teachers, because they don't have access to the Pencil Maths Google Drive. The **View** link for a Lesson library worksheet in the Complete lesson pop-up still goes to Google Drive, so it may not open for a teacher; the worksheet itself is still sent with the homework.

@@ -7,9 +7,8 @@ select tests.as('admin');
 select save_batch('{"subject_id": "maths", "year_group": 6, "teacher_id": "10000000-0000-0000-0000-000000000002", "capacity": 3,
                     "slots": [{"weekday": 2, "start_time": "16:00"}]}') as new_batch \gset
 select tests.ok((select code from batches where id = :'new_batch') ~ '^B-\d{3}$', 'A new batch gets the next code (B-001, B-002 ...)');
-select tests.eq((select count(*) from batch_topics where batch_id = :'new_batch'),
-                (select count(*) from curriculum_topics where subject_id = 'maths' and (year_group is null or year_group = 6)),
-  'A new batch gets its subject''s curriculum as its lesson plan');
+select tests.eq((select count(*) from batch_topics where batch_id = :'new_batch'), 0::bigint,
+  'A new batch no longer gets curriculum topics: its plan is the Lesson library (guide 32, R14)');
 select tests.eq((select count(*) from batch_slots where batch_id = :'new_batch'), 1::bigint, 'A new batch keeps its class time');
 select tests.throws($$select save_batch('{"subject_id": "maths", "year_group": 6, "capacity": 3}')$$, 'Choose a teacher',
   'A batch can''t be saved without a teacher');
@@ -84,8 +83,9 @@ select tests.eq((select member_count from batch_list where code = 'TB-1'), 3::bi
 select tests.eq((select to_mark from batch_list where code = 'TB-1'), 1::bigint, 'The Batches list counts homework waiting to be marked');
 select tests.eq((select members from batch_list where code = 'TB-1'), 'Kim O., Max T., Sam O.', 'The Batches list names each batch''s students');
 select tests.eq((select schedule from batch_list where code = 'TB-3'), 'Tue 18:00', 'The Batches list shows class times');
-select tests.eq((select topics_total from batch_list where code = 'TB-1'), (select count(*) from batch_topics where batch_id = '40000000-0000-0000-0000-000000000001'),
-  'The Batches list counts lesson plan topics');
+select tests.eq((select topics_total from batch_list where code = 'TB-1'),
+  (select count(*) from lessons where subject_id = 'maths' and year_group = 5 and active),
+  'The Batches list counts the Lesson library lessons in the batch''s plan');
 
 -- "Modified" dates change only on a real change.
 select tests.as_owner();

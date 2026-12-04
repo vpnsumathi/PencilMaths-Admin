@@ -5,9 +5,10 @@ import { clock12 } from '@/lib/format';
 import type { Dashboard } from '../dashboard';
 import { JoinExtraButton } from '../classes/JoinExtraButton';
 import {
-  isNew, percent, shortDate, timesText, ukDateOf, type Home, type HomeNote, type NextLesson, type Upcoming, type WeekDay,
+  isNew, percent, shortDate, timesText, type Home, type HomeNote, type NextLesson, type Upcoming, type WeekDay,
 } from './model';
 import h from './home.module.css';
+import { ukDate } from '@/lib/ukTime';
 
 // The home page's sections below the Up next card (Help/12, section 3.2). Server components: no JavaScript is sent.
 
@@ -218,7 +219,7 @@ export function LatestNotes({ notes, now }: { notes: HomeNote[]; now: Date }) {
               <b>{n.title}
                 {n.for_you ? <span className={h.new}>Just for you</span> : isNew(n.created_at, now) && <span className={h.new}>New</span>}
               </b>
-              <small>{n.subject ?? 'Personal'} · added {shortDate(ukDateOf(n.created_at))}</small>
+              <small>{n.subject ?? 'Personal'} · added {shortDate(ukDate(n.created_at))}</small>
             </span>
           </Link>
         ))}

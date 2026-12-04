@@ -34,8 +34,6 @@ export default async function ClassSchedulePage({ searchParams }: Props) {
   const updatedAt = new Date().toISOString();
   const next = s.today.find((c) => c.state === 'later');
   const nextLine = next ? ` Next today: ${clock12(next.time)} ${next.code}${next.teacher ? ` with ${next.teacher}` : ''}.` : '';
-  // Nothing on now: still catch up on finished classes nobody looked at, once the page is sent (guide 21, section 15).
-  if (onNow.length === 0 && extrasOn.length === 0 && !chosen) checkAfterPage();
 
   return (
     <>
@@ -127,8 +125,7 @@ async function LiveNow({ onNow, extrasOn, chosen, date, viewer, nextLine }: {
     chosen && !onNow.includes(chosen) ? loadLive(chosen, viewer) : Promise.resolve(null),
   ]);
   const shown = chosen ? (detail ?? live[onNow.indexOf(chosen)]) : null;
-  // Once the page is sent: save what Meet saw in the classes on now (check-in from Meet, at most every 2 minutes),
-  // then catch up on finished classes nobody looked at (guide 21, section 15).
+  // Once the page is sent: save what Meet saw in the classes on now (at most every 2 minutes; guide 21, section 15).
   checkAfterPage([
     ...live.filter((l) => l.status === 'ok').map((l) => ({ kind: 'batch' as const, batchId: l.batchId, date })),
     ...extrasOn.filter((r) => r.has_meet_room).map((r) => ({ kind: 'extra' as const, id: r.id })),

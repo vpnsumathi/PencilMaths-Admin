@@ -2,10 +2,11 @@ import Link from 'next/link';
 import { StatusBadge } from '@/components/StatusBadge';
 import { TermTabs } from '@/components/TermTabs';
 import { formatTrackerDate, studentPlanRows, termTabs, type StudentPlanClass, type StudentPlanRow } from '@/lib/lessons/tracker';
-import { todayInUk, yearLabel } from '@/lib/options';
+import { yearLabel } from '@/lib/options';
 import { createClient } from '@/lib/supabase/server';
 import styles from '../../student.module.css';
 import lp from './lessonPlan.module.css';
+import { ukDate } from '@/lib/ukTime';
 
 export const metadata = { title: 'Lesson plan' };
 
@@ -27,7 +28,7 @@ export default async function MyLessonPlan({ searchParams }: { searchParams: Pro
   if (error) console.error('my_lesson_plan failed:', error.message);
   const classes = (data ?? []) as MyClass[];
   const current = classes.find((c) => c.subject === asked) ?? classes[0];
-  const today = todayInUk();
+  const today = ukDate();
   const rows = current ? studentPlanRows(current, today) : [];
   // Opens on the term of the class's next lesson still in the plan, unless a term tab was chosen.
   const tabs = termTabs(rows.map((r) => ({ term: r.term, active: r.active, done: r.status === 'complete' })), askedTerm);

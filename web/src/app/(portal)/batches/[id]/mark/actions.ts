@@ -5,7 +5,7 @@ import { getViewer } from '@/lib/auth';
 import { startBrowserUpload, trashFile, uploadFile } from '@/lib/google/drive';
 import { checkMarkedFile, correctionName, sendMarkedSheet, studentHomeworkFolder } from '@/lib/homework/corrections';
 import { MAX_BYTES } from '@/lib/homework/handin';
-import { UUID } from '@/lib/options';
+import { MAX_MARK, UUID } from '@/lib/options';
 import { siteUrl } from '@/lib/siteUrl';
 import { createClient } from '@/lib/supabase/server';
 
@@ -35,7 +35,7 @@ async function load(ids: Ids, mark: number | null, sending = true) {
   if (!sheet || !result) return { error: 'Homework not found.' } as const;
   if (sending && mark === null && result.status !== 'marked') return { error: 'Enter a mark, then Save & send.' } as const;
   if (mark !== null && !(Number.isFinite(mark) && mark >= 0)) return { error: 'The mark must be 0 or more.' } as const;
-  if (mark !== null && sheet.max_mark !== null && mark > sheet.max_mark) return { error: `The mark can't be more than ${sheet.max_mark}.` } as const;
+  if (mark !== null && mark > Number(sheet.max_mark ?? MAX_MARK)) return { error: `The mark can't be more than ${sheet.max_mark ?? MAX_MARK}.` } as const;
   return { supabase, sheet } as const;
 }
 

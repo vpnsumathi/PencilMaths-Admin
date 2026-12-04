@@ -2,9 +2,10 @@ import Link from 'next/link';
 import ui from '@/components/ui.module.css';
 import { OUTSIDE_BATCH, type Live, type TodayClass } from '@/lib/classSchedule';
 import { clock12 } from '@/lib/format';
-import { ukClock, type Guest, type LivePerson } from '@/lib/liveClass';
+import { type Guest, type LivePerson } from '@/lib/liveClass';
 import { linkCallGuest, linkGooglePerson, unlinkCallGuest, unlinkGooglePerson } from './actions';
 import styles from './schedule.module.css';
+import { ukClock } from '@/lib/ukTime';
 
 // One class's Meet details on the Class Schedule page (guide 21, sections 12 and 13): who is in the call, who
 // pressed Join class, the attendance, and the people Meet couldn't match, with "This is…" and "Not them?".

@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import ui from '@/components/ui.module.css';
-import { shortWhen, ukClock, type ListResult, type TeacherChange } from '@/lib/extraClasses';
+import { shortWhen, type ListResult, type TeacherChange } from '@/lib/extraClasses';
 import { createClient } from '@/lib/supabase/server';
 import { ExtraBadge } from '../extra-classes/bits';
 import styles from './teacher.module.css';
+import { ukClock } from '@/lib/ukTime';
 
 // A teacher's dashboard: extra classes to mark (ended, register not saved) and what the office changed in the last
 // 48 hours (booked, moved, cancelled, restored, another teacher, students added or taken off), so a moved class

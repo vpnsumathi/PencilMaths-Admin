@@ -1,17 +1,17 @@
 import { termStart } from '@/lib/attendanceReport';
 import { markLabel } from '@/lib/classLink';
-import { dayLabel, KIND_LABEL, shortWhen, ukClock, ukDate, ukDay, type MyExtra, type MyExtras } from '@/lib/extraClasses';
-import { todayInUk } from '@/lib/options';
+import { dayLabel, KIND_LABEL, shortWhen, ukDay, type MyExtra, type MyExtras } from '@/lib/extraClasses';
 import styles from '../../student.module.css';
 import x from './extraClasses.module.css';
 import { JoinExtraButton } from './JoinExtraButton';
+import { ukClock, ukDate } from '@/lib/ukTime';
 
 // My classes › Extra classes (guide 24): what's coming and what has been taken. Families never see internal notes,
 // who booked it or the office's reasons. Extra classes have their own attendance line, so the weekly figure above
 // doesn't change.
 export function ExtraClasses({ data }: { data: MyExtras }) {
   if (data.upcoming.length === 0 && data.taken.length === 0) return null;
-  const term = termStart(todayInUk());
+  const term = termStart(ukDate());
   const takenThisTerm = data.taken.filter((t) => !t.cancelled && ukDate(t.starts_at) >= term).length;
   return (
     <section className={x.section} aria-labelledby="extra-title">

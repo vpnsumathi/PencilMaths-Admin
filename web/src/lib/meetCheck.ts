@@ -11,17 +11,15 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { backoffMs } from '@/lib/withinTime';
 
 // Checked in from Google Meet (guide 21, section 15; database: 20261119000002_meet_check_in.sql).
-// The server asks Meet who was in a class's calls and saves it with save_meet_check(), which decides the marks:
-// a student's first join makes them Present or Late, a Join class press counts only when Meet can't see the class,
-// and a mark saved by staff or the teacher is never changed. The teacher's first join, minutes and drop-outs are
-// saved too. Nothing runs on a timer. A class is checked:
-//   - when someone looks at it: the batch page's attendance, the extra class page, the Class Schedule (live);
-//   - on the student login, for the student's own classes today whose check-in has opened;
-//   - by the catch-up (catchUpMeetChecks): dashboards, the Attendance page and the student login each check up to
-//     3 finished classes from the last 7 days that aren't final yet, after the page has been sent;
+// The server asks Meet who was in a class's calls and saves it with save_meet_check(), which decides the marks
+// (first join = Present or Late; Join class counts only when Meet can't see the class; a mark saved by staff or the
+// teacher is never changed). A class is checked from three places only:
+//   - the live view: a page showing a class that is on now (batch attendance, extra class page, Class Schedule,
+//     dashboard Today band), after the page has been sent;
 //   - every night by Vercel Cron (nightlyMeetChecks, /api/cron/meet-check): every unfinished class of the last 7 days;
-//   - by Refresh from Meet, and after "This is…" or "Not them?" on the Class Schedule (force: Google is asked afresh).
-// Once a class has ended and been checked ("final"), Google isn't asked about it again (except Refresh from Meet).
+//   - Refresh from Meet, and "This is…" / "Not them?" on the Class Schedule (force: Google is asked afresh).
+// The database row (meet_checks.final, checked_at) decides whether a class needs asking again, so nothing is kept
+// in memory: on Vercel each request may run on a different server copy.
 // Everything here uses the server's key, so callers must check first that the viewer may see the class.
 
 export type ClassRef = { kind: 'batch'; batchId: string; date: string } | { kind: 'extra'; id: string };
@@ -31,35 +29,18 @@ export type CheckResult = {
 
 const AGAIN_MS = 2 * 60_000; // a class is saved at most every 2 minutes (unless forced)
 const KEPT_DAYS = 30;         // Google keeps a call's details for about 30 days, so older classes aren't asked about
-const recent = new Map<string, number>();
-const finals = new Set<string>(); // classes this server copy knows are final: not looked up again
-const running = new Map<string, Promise<CheckResult | null>>();
 const keyOf = (ref: ClassRef) => (ref.kind === 'batch' ? `b|${ref.batchId}|${ref.date}` : `x|${ref.id}`);
 
 // Checks one class with Meet and saves what it saw. null: nothing to check (no Meet room made by the app, the
 // check-in hasn't opened yet, already final, checked in the last 2 minutes) or it couldn't be saved (logged).
-// Two requests for the same class at once share one check.
-export function syncClass(ref: ClassRef, { force = false } = {}): Promise<CheckResult | null> {
-  const key = keyOf(ref);
-  const busy = running.get(key);
-  if (busy) return force ? busy.then(() => syncClass(ref, { force })) : busy;
-  if (!force && (finals.has(key) || Date.now() - (recent.get(key) ?? 0) < AGAIN_MS)) return Promise.resolve(null);
-  const job = check(ref, force)
-    .then((r) => {
-      if (r === FINAL || r?.final) {
-        if (finals.size > 2000) finals.clear();
-        finals.add(key);
-      }
-      return r === FINAL ? null : r;
-    })
-    .catch((e) => { console.error('Check-in from Meet:', e); return null; })
-    .finally(() => {
-      running.delete(key);
-      if (recent.size > 500) recent.clear();
-      recent.set(key, Date.now());
-    });
-  running.set(key, job);
-  return job;
+export async function syncClass(ref: ClassRef, { force = false } = {}): Promise<CheckResult | null> {
+  try {
+    const r = await check(ref, force);
+    return r === FINAL ? null : r;
+  } catch (e) {
+    console.error('Check-in from Meet:', e);
+    return null;
+  }
 }
 
 type Student = { id: string; familyId: string | null };
@@ -212,31 +193,12 @@ async function check(ref: ClassRef, force: boolean): Promise<CheckResult | null 
   return save({ state: 'seen', final, calls: found.calls.length, unknown: seen.unknown + shared, students: seen.students, teacher, replace: force });
 }
 
-// ---------- The catch-up: finished classes nobody looked at ----------
-// Up to 3 finished classes from the last 7 days that aren't final yet, oldest first, one after the other (so Google
-// is never asked many things at once). At most once a minute per server copy. Call it with after() from next/server
-// so the page is sent first.
-let lastCatchUp = 0;
-export async function catchUpMeetChecks() {
-  if (Date.now() - lastCatchUp < 60_000) return;
-  lastCatchUp = Date.now();
-  const { data, error } = await createAdminClient().rpc('meet_checks_due', { p_days: 7, p_limit: 3 });
-  if (error) {
-    if (error.code !== 'PGRST202') console.error('Check-in from Meet catch-up:', error.message);
-    return;
-  }
-  for (const r of (data ?? []) as { kind: string; batch_id: string | null; class_date: string | null; extra_class_id: string | null }[]) {
-    if (r.kind === 'batch' && r.batch_id && r.class_date) await syncClass({ kind: 'batch', batchId: r.batch_id, date: r.class_date });
-    else if (r.kind === 'extra' && r.extra_class_id) await syncClass({ kind: 'extra', id: r.extra_class_id });
-  }
-}
-
-// For pages: once the page has been sent, check these classes (the Class Schedule's classes on now) and then run the
-// catch-up, so nobody waits for Google. Uses the server's key only (no cookies after the page is sent).
-export function checkAfterPage(refs: ClassRef[] = []) {
+// For live views: once the page has been sent, check these classes (ones on now), so nobody waits for Google.
+// Uses the server's key only (no cookies after the page is sent).
+export function checkAfterPage(refs: ClassRef[]) {
+  if (refs.length === 0) return;
   after(async () => {
     for (const ref of refs) await syncClass(ref);
-    await catchUpMeetChecks();
   });
 }
 

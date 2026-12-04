@@ -72,7 +72,8 @@ export default async function BatchesPage({ searchParams }: Props) {
                 </td>
               )}
               <td>{b.member_count} / {b.capacity}</td>
-              <td>{b.topics_done} of {b.topics_total} done</td>
+              {/* Lessons completed in the Lesson library plan (topics_* names kept from the old curriculum topics). */}
+              <td>{b.topics_total ? `${b.topics_done} of ${b.topics_total} lessons done` : 'No plan yet'}</td>
               <td>{formatDate(b.last_class_on)}</td>
               <td>{isClosed ? formatDate(b.closed_on) : <StatusBadge status="open" label="Open" />}</td>
               <td><CreatedModified created={b.created_at} updated={b.updated_at} /></td>

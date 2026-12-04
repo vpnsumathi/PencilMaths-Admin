@@ -70,19 +70,54 @@
 
 | Page | Shows |
 |---|---|
-| Top bar | Logo (links to `/me`), tabs **Dashboard · Classes · Homework**, student's name, **Sign out** |
-| `/me` Dashboard | **My classes** tile (classes with their teachers) · **My homework** tile with three blocks: To hand in (red edge), Handed in (waiting to be marked), Recently marked (last 14 days, green edge) · **Class schedule** tile: next class per class (UK time) and the topic (In progress, or the first topic) |
+| Top bar | Logo (links to `/me`), tabs **Dashboard · Classes · Homework · Lesson Plan · Class Notes/Documents · Messages**, student's name (family login: Switch child), **Password**, **Sign out**. On phones see 3.1 |
+| `/me` Dashboard | **My classes** tile (classes with their teachers) · **My homework** tile with three blocks: Assigned (red edge), Submitted (waiting to be corrected), Recently corrected (last 14 days, green edge) · **Class schedule** tile: next class per class (UK time) and the topic (In progress, or the first topic) |
 | `/me/classes` | One card per class: class code and teacher in bold, class year, weekly times, next class, topic, joined date, homework count |
-| `/me/homework` | Tabs **To hand in** (default), **Handed in** (`?tab=handed`), **Marked** (`?tab=marked`). Handed-in and marked cards are green. 📄 buttons open the homework files |
+| `/me/homework` | Tabs **Assigned** (default), **Submitted** (`?tab=handed`), **Corrected** (`?tab=marked`). Submitted and corrected cards are green. Every card shows **Assigned <date>** (the day the homework was set, `set_on`), followed by the due date on the Assigned tab. 📄 buttons open the homework files |
 
 **Code:** `(student)/layout.tsx` checks the person is a student with `rpc('my_dashboard')` and reads their name from it. Pages read all their data from `my_dashboard()` and `my_homework()`. The next class is worked out in `me/dashboard.ts` (`nextClass`) from the weekly times. It doesn't know about holidays.
 
+
+### 3.1 On a phone (added 20 Nov 2026)
+
+On screens 600px wide or less (phones), the menu moves to the bottom of the screen, like a phone app. Bigger screens keep the tabs in the top bar.
+
+| Part | Shows |
+|---|---|
+| Top bar | Logo (links to `/me`) and a round **account button** with the first letter and first name of the student being shown |
+| Account menu | Who is signed in (family login: who is being shown), **Switch child** (family logins only), **Lesson plan**, **Change password**, **Sign out**. Closes after a tap elsewhere, Escape, or moving to another page |
+| Bottom tab bar | **Home · Classes · Homework · Notes · Messages**, with the red number for new messages. At most five tabs, so each is big enough for a thumb; Lesson plan is in the account menu and on each class card (**Lesson plan →** on My classes) |
+
+- Every phone button is at least 44px tall. The bar leaves room for the iPhone home bar (`env(safe-area-inset-bottom)`), and hides when the screen gets very short (the phone keyboard is open) so the message box has room.
+- **Code:** `(student)/layout.tsx` draws both menus; CSS in `phone.module.css` shows one or the other at 600px. `BottomNav.tsx` (the bottom tabs), `AccountMenu.tsx` (a plain `<details>` menu, so it opens even before the page's script loads). `StudentNav.tsx` is the top tabs, hidden on phones.
+- **Quick test (phone, or a desktop browser's phone view at 360px wide):** no sideways scrolling on any page; each bottom tab opens its page and is highlighted; the Messages tab shows the red number; a family login switches child from the account menu; Sign out works from the menu; on a laptop the page looks as before.
+
+### 3.2 The home page (redesigned 20 Nov 2026)
+
+`/me` is in the order a student or parent needs it. Two columns on a laptop (900px or wider), one on a phone.
+
+| Part | Shows |
+|---|---|
+| Hello | "Good morning, Aisha" (family logins: "Aisha's day"), today's date, chips for the year group and each subject |
+| **Up next** card | The next weekly or extra class: day, time, teacher, topic now, the next lesson from the Lesson Tracker, and when check-in opens, with Open classroom, Lesson plan and Class notes. **During check-in** (15 minutes before to 60 minutes after the start) it turns into a big **I'm here, open class** button with the late time. Empty states: "No classes yet" or "Class times to be confirmed" |
+| Extra class strip | The next extra class within 7 days that is not on the card (violet), with its own join button while check-in is open |
+| **To do** | Up to 3 homework to submit, overdue first then by due date, each opening its card on My homework; new messages; "N more to submit"; "All done" when nothing is left |
+| **This week** | Monday to Sunday with dots for class, homework due and extra class, then the next two things coming up |
+| **Recently corrected** | Marks from the last 14 days, with a ring for the percentage |
+| **My classes** | One card per class: teacher and times, topic now, next lesson, attendance bar, homework left, Lesson plan and Notes links |
+| **Latest notes** | The 2 newest class or personal notes, **New** for the last 7 days, **Just for you** for personal notes |
+
+- On a phone the order is Up next, To do, This week, Recently corrected, My classes, Latest notes.
+- The page refreshes itself when check-in opens, the class starts and check-in closes, and when the tab comes back after 5 minutes away. Nothing waits for Google.
+- **Database:** one new call, `my_home()` (script `20261123000001_student_home.sql`), next to the cached `my_dashboard`, `my_students` and `my_unread_messages` the layout already asks. It returns the top 3 homework to do and the total, homework due this week, extra classes in the next 8 days, the next lesson per class, the 2 newest notes and the check-in window. Same homework rule as `my_dashboard` (current classes, set in the last 90 days). Until the script has run the page still works: To do shows the homework count and the other parts are left out.
+- **Code:** `me/page.tsx`, `me/myHome.ts`, `me/myStudents.ts`, and `me/_home/`: `model.ts` (the working out, unit tests in `model.test.ts`), `Hero.tsx`, `Sections.tsx`, `ClassClock.tsx` (the self refresh), `home.module.css`.
+- **Quick test:** sign in as a student with a class today. Before check-in the card shows the time and "Check in from"; at 15 minutes before it shows the big button by itself; To do opens the right homework card (highlighted); a family login shows "Name's day" and switching child changes everything; on a 360px phone there is no sideways scrolling.
 ---
 
 ## 4. Homework hand-in: many files, one PDF
 
 - **📷 Take a photo** adds one photo at a time (the camera on phones). **📎 Choose files** adds several photos, PDFs or Word files. Each item can be removed with ✕.
-- **Hand in (N pages)** builds one PDF in the browser (`lib/homework/makePdf.ts`, using `pdf-lib`):
+- **Submit (N pages)** builds one PDF in the browser (`lib/homework/makePdf.ts`, using `pdf-lib`):
   - photos are shrunk to 1600 px and placed on A4 pages (landscape photos on landscape pages)
   - PDFs are added page by page
   - Word files go to the server (`lib/homework/convert.ts`), which converts them to PDF through Google Drive (`wordToPdf` in `lib/google/drive.ts`) and deletes the temporary Google Doc
@@ -222,13 +257,13 @@ Run once each, in order, in the Supabase SQL Editor.
 | Do this | Expected |
 |---|---|
 | Give a test student access, open the invite, set a password | Lands on `/me` with logo, name and tiles |
-| Batch page › **Start** a topic › **Mark completed** › OK | Topic shows Completed and "homework sent"; the homework appears in the student's **To hand in** tab with a 📄 file |
-| Student: take 2 photos and add 1 PDF › **Hand in (3 pages)** | One PDF in their Drive Homework folder; the homework turns green under **Handed in** |
-| Staff mark it 8 / 10 | Dashboard **Recently marked** and the **Marked** tab show 8 / 10 |
+| Batch page › **Start** a topic › **Mark completed** › OK | Topic shows Completed and "homework sent"; the homework appears in the student's **Assigned** tab with a 📄 file |
+| Student: take 2 photos and add 1 PDF › **Submit (3 pages)** | One PDF in their Drive Homework folder; the homework turns green under **Submitted** |
+| Staff mark it 8 / 10 | Dashboard **Recently corrected** and the **Corrected** tab show 8 / 10 |
 | Dashboard blocks | Each opens the matching homework tab |
 | **Class schedule** | Next class and topic for each class |
 | Student types `/students` | Back on `/me` |
-| WhatsApp hand-in link | Same multi-file, one-PDF hand-in |
+| WhatsApp homework link | Same multi-file, one-PDF submit |
 
 ---
 

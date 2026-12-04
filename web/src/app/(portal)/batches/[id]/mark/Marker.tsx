@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PDFPageProxy } from 'pdfjs-dist';
 import ui from '@/components/ui.module.css';
 import { FocusMessage } from '@/components/FocusMessage';
+import { MAX_MARK } from '@/lib/options';
 import { finishMarking, saveMarkingDraft, startMarkedUpload, uploadMarkedViaServer } from './actions';
 import { asPdf, drawMarks, HIGHLIGHT, markAt, markedPdf, type Drawings, type Mark, type PageView } from './marks';
 import styles from './marker.module.css';
@@ -362,7 +363,7 @@ export function Marker({ ids, file, maxMark, mark, marked, saved, unsent }: Prop
         <div className={`${styles.group} ${styles.send}`}>
           <label className={styles.markLabel}>
             Mark
-            <input type="number" min={0} max={maxMark ?? undefined} step="0.5" value={markValue}
+            <input type="number" min={0} max={maxMark ?? MAX_MARK} step="0.5" value={markValue}
               onChange={(e) => setMarkValue(e.target.value)} className={ui.input} style={{ width: 80 }} />
             {maxMark !== null && <span className={ui.muted}>/ {maxMark}</span>}
           </label>

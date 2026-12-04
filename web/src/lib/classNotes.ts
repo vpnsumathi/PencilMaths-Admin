@@ -68,13 +68,12 @@ export function notesTableMissing(error: { code?: string } | null) {
   return ['42P01', '42703', '42883', 'PGRST200', 'PGRST202', 'PGRST205'].includes(error?.code ?? '');
 }
 
-// What a note is for, as the form sends it: "topic:<id>" (curriculum topic), "lesson:<id>" (Lesson library)
-// or "" (the whole class).
+// What a note is for, as the form sends it: "lesson:<id>" (Lesson library) or "" (the whole class).
+// Curriculum topics ("topic:<id>") were retired on 23 Nov 2026 (guide 32, R14), so they are refused.
 export function readTopic(value: string): { topic_id: string | null; lesson_id: string | null } | null {
   if (!value) return { topic_id: null, lesson_id: null };
   const [kind, id] = value.split(':');
   if (!/^[0-9a-f-]{36}$/i.test(id ?? '')) return null;
-  if (kind === 'topic') return { topic_id: id, lesson_id: null };
   if (kind === 'lesson') return { topic_id: null, lesson_id: id };
   return null;
 }

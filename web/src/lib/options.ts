@@ -41,13 +41,12 @@ export const WEEKDAYS: Record<number, string> = {
   1: 'Monday', 2: 'Tuesday', 3: 'Wednesday', 4: 'Thursday', 5: 'Friday', 6: 'Saturday', 7: 'Sunday',
 };
 
+// The highest maximum mark a homework can have (the database checks the same: 20261128000001_mark_checks.sql).
+export const MAX_MARK = 100;
+
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-// Today's date in the UK as YYYY-MM-DD, for date inputs.
-export function todayInUk() {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
-}
 // Enquiry (lead) stages in order, matching the enquiry_stage enum.
 export const ENQUIRY_STAGES: Record<string, string> = {
   new: 'New',

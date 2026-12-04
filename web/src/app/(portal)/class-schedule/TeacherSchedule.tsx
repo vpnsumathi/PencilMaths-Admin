@@ -4,7 +4,7 @@ import { Alerts } from '@/components/Alerts';
 import ui from '@/components/ui.module.css';
 import { checkAfterPage } from '@/lib/meetCheck';
 import { loadLive, loadSchedule, type Live, type TodayClass, type WeekSlot } from '@/lib/classSchedule';
-import { KIND_LABEL, ukClock, ukClock24, ukDate, type ListRow } from '@/lib/extraClasses';
+import { KIND_LABEL, type ListRow } from '@/lib/extraClasses';
 import { clock12 } from '@/lib/format';
 import { UUID, WEEKDAYS } from '@/lib/options';
 import { ExtraBadge } from '../extra-classes/bits';
@@ -12,6 +12,7 @@ import { ExtraWeek, loadWeekExtras } from './ExtraSchedule';
 import { Details } from './LiveDetails';
 import { LiveRefresh } from './LiveRefresh';
 import styles from './schedule.module.css';
+import { ukClock, ukDate, ukTime24 } from '@/lib/ukTime';
 
 // A teacher's Class Schedule (guide 21, section 13): the part of the staff Class Schedule that is about their own
 // classes: their classes on now (with Join class, Open attendance and who is in the Meet call), today, this week's
@@ -34,8 +35,6 @@ export async function TeacherSchedule({ teacherId, params = {} }: { teacherId: s
   const updatedAt = new Date().toISOString();
   const next = todayItems.find((c) => c.state === 'later');
   const nextLine = next ? ` Your next class today: ${clock12(next.time)} ${next.title}.` : '';
-  // Nothing on now: still catch up on finished classes nobody looked at, once the page is sent (guide 21, section 15).
-  if (onNow.length === 0 && extrasOn.length === 0 && !chosen) checkAfterPage();
 
   return (
     <>
@@ -149,7 +148,7 @@ function fromExtra(r: ListRow): Item {
   const started = new Date(r.starts_at).getTime() <= Date.now();
   const state: State = r.status === 'live' ? (started ? 'live' : 'soon') : r.status === 'upcoming' ? 'later' : 'done';
   return {
-    key: `x${r.id}`, time: ukClock24(r.starts_at), title: `${r.code} · ${KIND_LABEL[r.kind]}`,
+    key: `x${r.id}`, time: ukTime24(r.starts_at), title: `${r.code} · ${KIND_LABEL[r.kind]}`,
     sub: `${r.subject} · until ${ukClock(r.ends_at)} · ${r.students.map((x) => x.name).join(', ')}`,
     href: `/extra-classes/${r.id}`, state, extra: true,
     line: r.status === 'to_mark' ? 'Attendance not taken yet' : null,
@@ -169,8 +168,7 @@ async function TeacherLiveNow({ teacherId, onNow, extrasOn, chosen, date, nextLi
     chosen && !onNow.includes(chosen) ? loadLive(chosen, viewer) : Promise.resolve(null),
   ]);
   const shown = chosen ? (detail ?? live[onNow.indexOf(chosen)]) : null;
-  // Once the page is sent: save what Meet saw in the classes on now (check-in from Meet, at most every 2 minutes),
-  // then catch up on finished classes nobody looked at (guide 21, section 15).
+  // Once the page is sent: save what Meet saw in the classes on now (at most every 2 minutes; guide 21, section 15).
   checkAfterPage([
     ...live.filter((l) => l.status === 'ok').map((l) => ({ kind: 'batch' as const, batchId: l.batchId, date })),
     ...extrasOn.filter((r) => r.has_meet_room).map((r) => ({ kind: 'extra' as const, id: r.id })),
@@ -255,7 +253,7 @@ function findClashes(week: WeekSlot[][], extras: ListRow[]) {
   });
   for (const r of extras) {
     const weekday = ((new Date(`${ukDate(r.starts_at)}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
-    const [from, to] = [ukClock24(r.starts_at), ukClock24(r.ends_at)];
+    const [from, to] = [ukTime24(r.starts_at), ukTime24(r.ends_at)];
     for (const c of week[weekday - 1] ?? []) {
       if (c.time >= from && c.time < to) found.push(`${WEEKDAYS[weekday]} ${clock12(c.time)}: ${c.code} and extra class ${r.code} (${clock12(from)}–${clock12(to)})`);
     }

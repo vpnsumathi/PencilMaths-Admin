@@ -1,6 +1,6 @@
 import ui from '@/components/ui.module.css';
-import { formatClock } from '@/lib/format';
 import styles from './attendance.module.css';
+import { ukClock } from '@/lib/ukTime';
 
 // The check-in from Google Meet for one class (guide 21, section 15), above the class's attendance on the batch page
 // and on the extra class page: what Meet said (meet_checks), the teacher's join (teacher_class_attendance), Refresh
@@ -26,7 +26,7 @@ const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times
 export function meetLine(check: MeetCheck, hasRoom: boolean, opened: boolean) {
   if (!hasRoom) return 'This class has no Google Meet room made by the app, so check-ins come from the Join class button.';
   if (!check) return opened ? 'Not checked with Google Meet yet. Check-ins come from the Join class button until it is.' : null;
-  const when = `${formatClock(check.checked_at)}`;
+  const when = `${ukClock(check.checked_at)}`;
   if (check.state === 'error') {
     return `Google Meet couldn't be asked at ${when}: ${check.problem ?? 'no answer'}. Join class presses count until it can be.`;
   }
@@ -45,7 +45,7 @@ export function teacherLine(r: NonNullable<TeacherRecord>) {
   const bits: string[] = [];
   if (r.first_join) {
     const late = Math.round((Date.parse(r.first_join) - Date.parse(r.starts_at)) / 60_000);
-    bits.push(`Joined at ${formatClock(r.first_join)}${late > 0 ? ` (${late} min after the start)` : ''}`);
+    bits.push(`Joined at ${ukClock(r.first_join)}${late > 0 ? ` (${late} min after the start)` : ''}`);
   } else {
     bits.push('Meet didn\'t see them in the call');
   }

@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { readFilters, reportArgs, setByText, type ListRow } from '@/lib/attendanceReport';
 import { getViewer } from '@/lib/auth';
 import { ATTENDANCE_LABEL, markLabel } from '@/lib/classLink';
-import { formatClock, formatDay, formatTime } from '@/lib/format';
+import { formatDay, formatTime } from '@/lib/format';
 import { createClient } from '@/lib/supabase/server';
+import { ukClock } from '@/lib/ukTime';
 
 const CHUNK = 5000; // the most attendance_list returns in one go
 const MAX_ROWS = 50000;
@@ -45,11 +46,11 @@ export async function GET(request: Request) {
     r.batch_code, r.subject, r.student_code, r.first_name, r.last_name,
     markLabel(r.status, r.source),
     setByText(r.source, r.set_by),
-    r.joined_at ? formatClock(r.joined_at) : '',
+    r.joined_at ? ukClock(r.joined_at) : '',
     r.last_change ? `${markLabel(r.last_change.from, r.last_change.from_source)} to ${ATTENDANCE_LABEL[r.last_change.to]}` : '',
     r.last_change?.reason ?? '',
     r.last_change?.by ?? '',
-    r.last_change ? `${formatDay(r.last_change.at)} ${formatClock(r.last_change.at)}` : '',
+    r.last_change ? `${formatDay(r.last_change.at)} ${ukClock(r.last_change.at)}` : '',
   ].map(cell).join(','));
 
   // The BOM (﻿) makes Excel read names with accents correctly.

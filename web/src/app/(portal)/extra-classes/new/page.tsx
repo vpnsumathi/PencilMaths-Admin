@@ -2,10 +2,11 @@ import Link from 'next/link';
 import ui from '@/components/ui.module.css';
 import { requireStaff } from '@/lib/auth';
 import { NOT_READY, type Detail } from '@/lib/extraClasses';
-import { todayInUk, UUID } from '@/lib/options';
+import { UUID } from '@/lib/options';
 import { createClient } from '@/lib/supabase/server';
 import { ExtraClassForm, type FormValues } from '../ExtraClassForm';
 import { loadFormOptions } from '../formOptions';
+import { ukDate } from '@/lib/ukTime';
 
 export const metadata = { title: 'Create extra class' };
 
@@ -59,7 +60,7 @@ export default async function NewExtraClassPage({ searchParams }: Props) {
       </div>
       {opts.notReady ? <p className={`${ui.alert} ${ui.alertError}`}>{NOT_READY}</p> : (
         <ExtraClassForm mode={recorded ? 'record' : 'new'} students={opts.students} subjects={opts.subjects} teachers={opts.teachers}
-          initial={initial} today={todayInUk()} backHref={backHref} />
+          initial={initial} today={ukDate()} backHref={backHref} />
       )}
     </>
   );

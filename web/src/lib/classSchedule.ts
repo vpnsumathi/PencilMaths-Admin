@@ -3,12 +3,13 @@ import { whatsappNumber } from '@/app/(portal)/_dashboard/homework';
 import { CLASS_WINDOW } from '@/lib/classLink';
 import { classMembers, classroomProblem, type Member } from '@/lib/google/classroom';
 import {
-  buildLive, classState, classTimes, ukNow, type CallLink, type Expected, type GoogleLink, type Guest, type InCall, type LivePerson,
+  buildLive, classState, classTimes, type CallLink, type Expected, type GoogleLink, type Guest, type InCall, type LivePerson,
 } from '@/lib/liveClass';
 import { classCallPeople } from '@/lib/meetCalls';
 import { withinTime } from '@/lib/withinTime';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
+import { ukNow } from './ukTime.ts';
 
 // The Class Schedule page's data (guide 21, section 12). Classes and people come from the app (class times,
 // batch students, the register); who is in the call comes from Google Meet (every call in the room during the

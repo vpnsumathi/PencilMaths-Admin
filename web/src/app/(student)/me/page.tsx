@@ -1,7 +1,5 @@
 import { FocusMessage } from '@/components/FocusMessage';
 import { CLASS_WINDOW } from '@/lib/classLink';
-import { ukNow } from '@/lib/liveClass';
-import { checkAfterPage } from '@/lib/meetCheck';
 import { yearLabel } from '@/lib/options';
 import styles from '../student.module.css';
 import type { Dashboard } from './dashboard';
@@ -14,6 +12,7 @@ import { getMyDashboard } from './myDashboard';
 import { getMyHome } from './myHome';
 import { getMyUnread } from './myMessages';
 import { getMyStudents } from './myStudents';
+import { ukNow } from '@/lib/ukTime';
 
 export const metadata = { title: 'My dashboard' };
 
@@ -32,14 +31,7 @@ export default async function MyHome({ searchParams }: { searchParams: Promise<{
   ]);
   const now = new Date();
   const window = home?.window ?? me.class_window ?? CLASS_WINDOW;
-
-  // Once the page is sent: check the student's own classes today whose check-in has opened with Google Meet, then
-  // catch up on finished classes nobody looked at (guide 21, section 15). Nothing waits for Google.
   const uk = ukNow(now);
-  checkAfterPage(me.classes
-    .filter((c) => c.batch_id && c.times.some((t) => t.weekday === uk.weekday
-      && uk.minute >= Number(t.start_time.slice(0, 2)) * 60 + Number(t.start_time.slice(3, 5)) - window.before_minutes))
-    .map((c) => ({ kind: 'batch' as const, batchId: c.batch_id!, date: uk.date })));
 
   const extras = home?.extras ?? [];
   const list = upcoming(me.classes, extras, window, now);

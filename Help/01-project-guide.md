@@ -5,7 +5,7 @@
 
 | | |
 |---|---|
-| **Last updated** | 10 November 2026 |
+| **Last updated** | 20 November 2026 |
 | **Current stage** | Pieces 1–10 done, plus Students, Teachers, Batches, dashboard, Enquiries and the WhatsApp homework feature (Phases 1–5). Teacher login, Settings menu and Bulk import (Staging). Next: staff invites (Part 9.3) and audit log. |
 | **Where this guide lives** | `PencilMaths-Admin/Help/01-project-guide.md` (master copy). A copy is kept in the Claude project's files. |
 | **Reference project** | `pencil-maths-portal-phase1/pencil-portal` (the original phase 1 portal, used as a guide; we do not edit it) |
@@ -802,6 +802,7 @@ Problems we met while setting up, and their fixes.
 | — | WhatsApp homework: Drive setup, student folders, hand-in link, marking (Phases 2–5) | ✅ Done |
 | — | Teacher login: teachers see only their own batches and students | ✅ Done (Staging) |
 | — | Settings menu (Staff moved there) and Bulk import from a spreadsheet | ✅ Done (Staging) |
+| — | Extra classes: one-off classes such as catch-ups, with the clash check, a Meet room and a register (guide 24) | ✅ Built (Staging), to test |
 | 9.3 | Invite staff by email | ⏭ Next |
 | 11 | Audit log | Planned |
 | — | Classes and attendance logging screen | Planned |
@@ -879,6 +880,427 @@ You then commit `Help/01-project-guide.md` as usual (section 11).
 ## 17. Change log
 
 Newest first.
+
+### 2026-12-02 — Database guide brought up to date (guide 02)
+**What changed:**
+- `Help/02-database-supabase.md` now covers all 48 database scripts (46 tables, 4 views, 13 enums), up to `20261128000001_mark_checks.sql`. It had stopped at the 8 Nov GCSE script.
+- New sections: "Who can see what" (staff, teachers, students and families, the hand-in link, the server), Part B (every area added since 20 Oct: logins, homework, Lesson library and Tracker, batches, Drive, attendance and Google Meet, class notes, extra classes, messages, dashboard), Part C (what has been retired), and "Keeping this guide up to date".
+- Corrected: curriculum topics are shown as retired, and hand-ins as recorded by the server only.
+- No code or database change.
+
+### 2026-11-24 — Marks checked by the database, maximum 100 (guide 32, R11)
+**What changed:**
+- A homework can be out of at most 100. A mark is from 0 to the homework's maximum (or to 100 when it has none), for every login, even outside the app. A maximum can't be lowered below a mark already given.
+- Pen marks from the marking page must have the page's own shape and size.
+- Database: new script `20261128000001_mark_checks.sql` (Staging first; Production after `20261127000001_retire_curriculum_topics.sql`). Safe to run twice. Run the Help/09 section 8 query first to list old rows that break the rules (they are left as they are).
+
+**How to check it works:** guide 09 section 8 and guide 32 Progress. Tests: database test 84 (19 checks; all 1,225 pass).
+
+### 2026-11-24 — Simpler Meet check-in, one UK time helper, one auto-refresh (guide 32, section 5)
+**What changed:**
+- Meet check-in now runs from three places: pages showing a class that is on now, the nightly check, and Refresh from Meet. The catch-up after dashboards, the Attendance page and the student login is gone, and so are the server's in-memory caches. Nothing changes for users (guide 21 section 15).
+- All UK time helpers are in `lib/ukTime.ts` (`ukNow`, `ukDate`, `ukTime24`, `ukClock`, `ukMoment`); the copies in options, format, liveClass, extraClasses and the student home are removed.
+- One auto-refresh (`useAutoRefresh` in `components/AutoRefresh.tsx`) for Messages and the Class Schedule.
+- No database script.
+
+**How to check it works:** `npm test` (146 pass, including the new `lib/ukTime.test.ts`). On Staging: open the Class Schedule during a class (updates every 30 seconds, Refresh works), a batch's attendance during a class, and Messages (new messages appear within 30 seconds).
+
+### 2026-11-23 — Curriculum topics retired: the Lesson library is the only lesson plan (guide 32, R14)
+**What changed:**
+- The read-only check returned 0 open batches on curriculum topics, so they are retired. Every class's lesson plan is the Lesson library (with the Lesson Tracker's dates).
+- Removed: the topics list and Start / Undo / Complete topic on the batch page, the topic choice on class notes, and the curriculum screens on the Subjects page. A batch whose subject and year has no Lesson library plan shows "No plan yet" with a link to the Lesson library. New batches no longer get topics.
+- Fixed on the way: the Batches list's "Lesson plan" column and the student's "Topic now" read the old topics, which classes on the Lesson library never moved on. They now show Lesson library lessons.
+- Kept read-only: old topics, and the topic shown on older homework and class notes.
+- Database: new script `20261127000001_retire_curriculum_topics.sql` (Staging first; Production after `20261126000001_teacher_files_checked.sql`). Safe to run twice.
+- Please delete `web/src/app/(portal)/batches/CompleteTopic.tsx` and the folder `web/src/app/(portal)/subjects/[id]` (emptied out for now).
+
+**Files changed:** `supabase/migrations/20261127000001_retire_curriculum_topics.sql` (new), `Automation Testing/database/83-retired-topics.test.sql` (new), tests 10, 50, 60, 80 and `fixtures.sql`, `web/src/app/(portal)/batches/[id]/page.tsx`, `batches/page.tsx`, `batches/actions.ts`, `batches/ClassNotesSection.tsx`, `batches/new/page.tsx`, `batches/CompleteTopic.tsx` (emptied), `subjects/page.tsx`, `subjects/actions.ts`, `subjects/[id]/page.tsx` (emptied), `web/src/lib/classNotes.ts`, `lib/homework/sheets.ts` (comment).
+
+**How to check it works:** guide 32, Progress section. Tests: database test 83 (10 checks; all 1,206 pass), `npm test` (142 pass).
+
+### 2026-11-23 — Audit fixes: teacher files checked, full lists, password check, security headers (guide 32)
+**What changed:**
+- **Teachers' files (R1):** a teacher's login can only record Google Drive files the app uploaded or checked for them, so a corrected sheet or class note can no longer point at another family's file or a fake page. Everything teachers do in the app works as before; links they paste on homework and notes stay allowed.
+- **Full lists (R3):** the batch page's hand-ins and corrected sheets, and the Students and Enquiries lists, no longer stop at 1,000 rows.
+- **Password check (R5):** `/reset-password` asks for the current password unless the person has just come from an invite or "Forgot password" email link (within the hour).
+- **Security headers (R6):** no other website can show the portal inside its page; content rules are in report-only mode for now.
+- Database: new script `20261126000001_teacher_files_checked.sql` (Staging first; Production after `20261125000001_lesson_library_delete.sql`). The app works before and after it runs.
+- R4 (tracked migrations) and R7 (alerts) are left for when the Production date is set.
+
+**Files changed:** `supabase/migrations/20261126000001_teacher_files_checked.sql` (new), `Automation Testing/database/82-teacher-files-checked.test.sql` (new), `20-teacher-access.test.sql`, `90-database-checks.test.sql`, `supabase/clear_all_people_data.sql`, `web/next.config.ts`, `web/src/lib/driveReceipts.ts` (new), `web/src/lib/emailLink.ts` + test (new), `web/src/lib/supabase/fetchAll.ts` + test (new), `lib/homework/corrections.ts`, `lib/homework/sheets.ts`, `app/(portal)/batches/HomeworkSection.tsx`, `batches/notesActions.ts`, `students/page.tsx`, `enquiries/page.tsx`, `app/reset-password/page.tsx`, `actions.ts`, `components/AuthCard.module.css`, `Help/32-engineering-audit-full-app.md` (Progress section).
+
+**How to check it works:** guide 32, Progress section. Tests: database test 82 (17 checks; all 1,206 pass), `npm test` (142 pass).
+
+### 2026-11-23 — Full-app engineering audit (guide 32)
+**What changed:**
+- A read-only audit of the whole app, written up as `Help/32-engineering-audit-full-app.md` in **Process Improvement / Optimization** (shared doc: https://claude.ai/artifact/1TYN84MeS2YHtDqw1X18MM). No app code, migration, database or setting was changed.
+- Findings R1–R31, cross-referenced to the F, D, P, E, A and H findings of guides 17–27. The top ones: a teacher can record any Drive file or web link as a corrected sheet or class note (R1, proved on a test database); Meet rooms are open to anyone with the link (R2, a decision for you); the batch page's 1,000-row file limit (R3); migrations pasted by hand with 10 waiting for Production (R4). Overall score 6.5 out of 10.
+- Checked on a clean copy: type check, lint, 132 unit tests, build and all 1,188 database checks pass; `npm audit` shows no production advisories.
+- A second audit from the same evening, `Help/31-comprehensive-engineering-audit-2026-11-23.md` (A-01 to A-12), is mapped to guide 32 in its section 12.
+
+**Files added / changed / removed:**
+- `Help/32-engineering-audit-full-app.md` — new. `Help/README.md` — rows 31 and 32.
+
+### 2026-11-22 — Lesson library: admins can delete
+**What changed:**
+- Each lesson's code in the Lesson library opens its own page: its homework codes and worksheets, which classes each was sent to, and **Where classes have used it**.
+- Admins can **Remove worksheet**, **Delete code** (a homework code never sent), **Delete lesson** (no class has used it) and, at the bottom of the library, **Delete plan** (a whole subject + year, when no lesson in it has been used; tick the box first). The rule is that history wins: a lesson a class has started or completed, sent homework from, written a class note about, or has in its Lesson Tracker dates stays. It can still be taken out of the plan by importing without it ("Removed from the plan").
+- Worksheets nothing uses any more go to the Google Drive bin (restorable for 30 days), also when a worksheet is replaced by uploading again. Files that sent homework still uses stay in Drive.
+- Importing again now removes a homework code whose cell was emptied (if never sent) and keeps a sent code instead of renaming it; the message lists both.
+- Database: new script `20261125000001_lesson_library_delete.sql` (Staging first; Production after `20261124000001_homework_tracker_teachers.sql`). Before it runs, the lesson page says "Not set up yet" and importing works as before.
+
+**Files changed:** `supabase/migrations/20261125000001_lesson_library_delete.sql` (new), `Automation Testing/database/81-lesson-library-delete.test.sql` (new), `web/src/app/(portal)/lesson-library/[id]/page.tsx` (new), `web/src/app/(portal)/lesson-library/page.tsx`, `actions.ts`, `web/src/lib/lessons/library.ts` and `library.test.ts` (new), `web/src/lib/google/drive.ts`; guides 14 (section 13), 20 and this guide.
+
+**How to check it works:** guide 14, section 13.5. Tests: database test 81 (47 checks; all 1,251 pass), `npm test` (library 5).
+
+### 2026-11-22 — Dashboard: fixed "Something went wrong" with no students
+**What changed:**
+- After the fresh start script emptied Staging, the Dashboard showed "Something went wrong" (`Cannot read properties of null (reading 'at')` in `model.ts`). With no students at all, `dashboard_summary()` sent the Students tile's 6-week trend as nothing (null) instead of six zeros, and the page expected a list. A new teacher with no students yet would have hit the same thing.
+- The page now copes with a missing trend (no ▲/▼ note, and "Trend after 2 weeks of data" in place of the line), and the database now always sends 6 weeks (0 when there are no students).
+- Database: `20261121000001_dashboard_summary.sql` changed in place (Production hasn't run it yet). Run it again on Staging; it is safe to run twice. The page change alone already stops the error.
+
+**Files changed:** `supabase/migrations/20261121000001_dashboard_summary.sql`, `web/src/app/(portal)/_dashboard/model.ts`, `Summary.tsx`, `model.test.ts`, `Automation Testing/database/77-dashboard-summary.test.sql`; guides 20, 28 and this guide.
+
+**How to check it works:** open the Dashboard on the emptied Staging: it loads, with 0 students. Tests: database test 77 (47 checks), `npm test` (dashboard 19).
+
+### 2026-11-22 — Fresh start script brought up to date
+**What changed:**
+- `supabase/clear_all_people_data.sql` (Staging only: empties all people and class data for a fresh start) had not been updated since Extra classes (15 Nov), so the tables added since then would have kept old data or stopped the script. It now also empties class notes and who they are for, Google Classroom and Meet rooms, Lesson Tracker dates, Meet check-ins and teacher class records, attendance change history, Google account links and their history, Meet call guests, Messages, and the saved Drive folder ids (so new students get new folders).
+- A table that does not exist yet on the database being cleared is skipped, so the script works on a database that has not had every new script run.
+- Kept, as before: staff and their logins, subjects, curriculum topics and the Lesson library (lessons and worksheets). Enquiries are kept unless you run the optional part 3. New optional part 4: forget the uploaded worksheets, for when the app's Google account has changed and the old files can no longer be opened.
+- Nothing in Google Drive, Classroom or Meet is deleted.
+
+**Files changed:** `supabase/clear_all_people_data.sql`; this guide.
+
+**How to check it works:** the check at the end of the script shows 0 for students, teachers, batches, homework, files, classes and saved folders, and the number of staff kept.
+
+### 2026-11-22 — Homework Tracker for teachers
+**What changed:**
+- Teachers now have **Homework Tracker** in their menu (guide 26 section 9). They see only their own open batches, the students in them now, and those students' homework in those batches. **Your batch** lists their batches (no Year list), and a teacher with one batch goes straight to it. **All your batches** shows a student's homework in this teacher's batches only. Another batch's or student's address shows "not one of your batches".
+- The database rules decide what a teacher gets (the tracker functions run as the signed-in person), so hiding buttons is not what keeps it safe. The one new `security definer` function, `homework_tracker_lessons()`, checks each homework itself. It fixes last year's Lesson library homework showing as Other homework for a teacher in a batch moved up a year group (guide 27, H7).
+- Faster teacher rules on every teacher page: `my_batch_ids()` now tells Postgres to expect about 10 rows, not 1,000, so the rule on results, pen marks and files no longer reads every homework.
+- **Homework Tracker** button on the teacher's batch page and student page.
+- Database: new script `20261124000001_homework_tracker_teachers.sql` (Staging first; Production after `20261123000001_student_home.sql` at go-live). No new tables; nothing new can be written.
+
+**Files changed:** `supabase/migrations/20261124000001_homework_tracker_teachers.sql` (new), `Automation Testing/database/76-homework-tracker.test.sql`, `web/src/app/(portal)/homework-tracker/` `page.tsx`, `BatchView.tsx`, `StudentView.tsx`, `web/src/components/AppShell.tsx`, `web/src/app/(portal)/batches/[id]/page.tsx`, `web/src/app/(portal)/students/[id]/page.tsx`; guides 15, 20, 26, 27 and this guide.
+
+**How to check it works:** guide 26, section 7 (the teacher rows). Tests: database test 76 (67 checks).
+
+### 2026-11-22 — Homework Tracker: Worksheet link fixed
+**What changed:**
+- In the Homework Tracker, clicking **Worksheet** (or Submitted / Corrected) could show "Could not open the file from Google Drive." The link asks the server to fetch the file from the PencilMaths Drive; when Google refused, the page stopped there. Now staff are sent to the file in Google Drive instead, as the batch page's links already do. Teachers, and the marking page (which reads the file itself), still get the message, as before.
+- The server log line `staff file download failed:` now includes Google's reason (for example `404 File not found`), to find out why Drive refused.
+- No database change.
+
+**Files changed:** `web/src/app/(portal)/files/[id]/route.ts`, `web/src/lib/google/drive.ts`; guide 26 and this guide.
+
+**How to check it works:** guide 26, section 7 (last row). If a file still won't open, look for `staff file download failed:` in the Vercel logs of the Staging deployment.
+
+### 2026-11-20 — Student home page redesigned
+**What changed:**
+- The student and family home page (`/me`) is rebuilt around what to do next: an **Up next** card that becomes a big **I'm here, open class** button during check-in, **To do** (homework to submit, overdue first, each opening its own card), **This week** (Monday to Sunday with dots and what's coming up), **Recently corrected** with marks, **My classes** cards with attendance, and **Latest notes**. Plan: [Student home page](https://claude.ai/artifact/KaVue8PgMSrSp5LF2j2dtc) (approved 20 Nov with the recommended choices: marks shown, attendance on class cards, no streak, no student code on the home page).
+- Two columns on a laptop, one on a phone in priority order. The page refreshes itself at check-in times. Wording on My classes changed to "to submit" and "corrected".
+- Database: new script `20261123000001_student_home.sql` with `my_home()` (Staging first; Production after `20261122000001_messages.sql` at go-live). One call for the page; nothing waits for Google.
+
+**Files changed:** `web/src/app/(student)/` `layout.tsx`, `student.module.css`, `me/page.tsx`, `me/classes/page.tsx`, `me/classes/JoinClassButton.tsx`, `me/classes/JoinExtraButton.tsx`, `me/homework/page.tsx`; new `me/myHome.ts`, `me/myStudents.ts`, `me/_home/` (6 files); `supabase/migrations/20261123000001_student_home.sql`; `Automation Testing/database/79-student-home.test.sql`; guides 12 (section 3.2), 13, 20 and this guide.
+
+**How to check it works:** guide 12, section 3.2. Tests: `npm test` and database test 79.
+
+### 2026-11-20 — Student login: phone menu at the bottom
+**What changed:**
+- On phones (600px wide or less) the student and family area has a slim top bar (logo and a round account button with the student's first name) and a **tab bar along the bottom**: Home, Classes, Homework, Notes, Messages (with the red number for new messages). Before, the top tabs ran off the side of a phone (the page was 519px wide on a 360px phone, hiding Plan, Notes and Messages) and the top bar took a quarter of the screen.
+- The account button opens a menu with **Switch child** (family logins), **Lesson plan**, **Change password** and **Sign out**. Each class card on My classes now also has a **Lesson plan →** link.
+- Laptops and tablets are unchanged (tabs in the top bar). Every phone button is at least 44px for a thumb; the bar leaves room for the iPhone home bar, and hides while the phone keyboard is open. No database change. Review: `reviews/mobile-review/student-login-phone-review.md` in the Claude project.
+
+**Files changed:** `web/src/app/(student)/` `layout.tsx`, `StudentNav.tsx`, `student.module.css`, `me/classes/page.tsx`; new `AccountMenu.tsx`, `BottomNav.tsx`, `phone.module.css`; `Help/12-student-login.md` (section 3.1), this guide.
+
+**How to check it works:** guide 12, section 3.1.
+
+### 2026-11-20 — Messages (guide 29)
+**What changed:**
+- New **Messages** between the office and students. Design: [Messages design](https://claude.ai/artifact/39sGnJGCX3EsyR7onTrFWd) (answers given 20 Nov: not for teachers now; family logins read and reply; no email alerts; replies to group messages are private; files and photos later).
+- Staff: side menu **Messages** (with a red number for unread replies, shared by the office), the inbox with **Needs reply**, **All** and **Sent to groups**, **New message** to chosen students, a batch, a year group or all current students ("Send to N students"), a conversation page with Remove for your own messages, Seen, family login tags and Older messages, and a **Messages** card on each student page.
+- Students and families: **Messages** in the student menu (Inbox on a phone) with a red number, a **New messages** tile on the home page, the conversation with a New line, and a reply box. Each student has one private conversation with the office, so replies to group messages are seen only by the office.
+- Open Messages pages check for new messages every 30 seconds while on screen. No Realtime, no emails, no scheduled jobs.
+- Database: new script `20261122000001_messages.sql` (Staging first; Production after `20261121000001_dashboard_summary.sql` at go-live). Tables `message_threads`, `messages`, `message_broadcasts`; nobody writes to them directly, only through the functions, which check who is asking; teachers have no access. Unread is worked out from times, so it can't drift. Students can send 20 messages an hour.
+- Review fixes (same day, before Staging): read marks only up to the newest message on screen and never from Older messages; Older → paging on the inbox and group sends; the student reply limit checked one send at a time; the inbox line never goes back in time; a closed batch refused and group labels made by the database (`send_messages` no longer takes a label). Kept as they are: `search_path = public` (like the rest of the app), shared "Opened by", no send key or recipient list beyond each student's copy.
+- Checked: 1,081 database checks pass without the AI folder (new file `78-messages`, 71 checks), the script runs twice and over its first version, 109 unit tests pass (`npm test`, 4 new), type check, lint and `next build` pass. Not yet: Staging, and the GitHub test run.
+
+**Files changed:** `supabase/migrations/20261122000001_messages.sql` (new), `Automation Testing/database/78-messages.test.sql` (new), `web/src/lib/messages.ts` and `messages.test.ts` (new), `web/src/components/` (new: `MessageList.tsx`, `MessageList.module.css`, `ReplyBox.tsx`, `AutoRefresh.tsx`, `ScrollToEnd.tsx`; changed: `AppShell.tsx`, `AppShell.module.css`, `icons.tsx`), `web/src/app/(portal)/layout.tsx`, `(portal)/messages/` (new: `page.tsx`, `[id]/page.tsx`, `new/page.tsx`, `new/NewMessageForm.tsx`, `actions.ts`, `messages.module.css`), `(portal)/students/MessagesCard.tsx` (new), `(portal)/students/[id]/page.tsx`, `web/src/app/(student)/layout.tsx`, `(student)/StudentNav.tsx`, `(student)/nav.module.css`, `(student)/me/page.tsx`, `(student)/me/myMessages.ts` (new), `(student)/me/messages/` (new: `page.tsx`, `actions.ts`, `messages.module.css`), `Help/29-messages.md` (new), `Help/03-core-admin-screens.md`, `Help/13-staging-and-production.md`, `Help/20-automation-testing.md`, `Help/README.md`, this guide.
+
+**How to check it works:** guide 29, section 8.
+
+### 2026-11-20 — Closed batches in their own section
+**What changed:**
+- The Batches page now lists only open batches in the main table. Closed batches move to a separate **Closed batches (n)** section underneath, newest closed first. It appears only when there are closed batches.
+- The closed table has no Class (Join class) column, and shows **Closed on** with the date instead of a Status badge. Clicking a code still opens the batch page, where it can be reopened.
+- Teachers are unchanged: they only ever see their own open batches. No database change.
+
+**Files changed:** `web/src/app/(portal)/batches/page.tsx`, `Help/03-core-admin-screens.md`, this guide.
+
+**How to check it works:** on Staging, close a batch with no students and open Batches: it leaves the main table and shows under Closed batches with today's date. Reopen it and it moves back.
+
+### 2026-11-20 — New Dashboard (guide 28)
+**What changed:**
+- The Dashboard is rebuilt to answer three questions in order: what is happening today, what needs me now, and how is the school doing this week. Every number links to the page that sorts it out. Plan: [Dashboard redesign](https://claude.ai/artifact/6ssLPn95MfTzw2LafKJgwe) (approved 20 Nov).
+- **Today band:** classes today with a timeline, Attendance not taken, **Live now** (3 cards with problems first, one row of tiles, See all) from the saved Meet check-in, and **Next up** (the next start time only, View more). A teacher's Next class and Join class are in the band.
+- **This week tiles:** Students, Attendance this week (with expected and recorded classes), Homework on time, Open enquiries (staff), each with a 6-week trend line of complete weeks.
+- **Needs you:** up to 12 groups (Attendance not taken, Falling behind on homework with the WhatsApp nudge, Absent 3 classes in a row, Meet check to review, Teacher late or not in the call, To mark, Lesson Tracker behind, Extra classes, Student setup, Corrected, not sent, Enquiry waiting, Batch full), the 5 most urgent shown, chips All · Classes · Homework · Students, See more.
+- **At a glance:** enquiry stages, batch places, this week so far. The subject and year group charts moved to the Students page.
+- Defaults taken (change any time): absence streak = 3 in a row; a teacher shows as late after 2 in 7 days.
+- Database: new script `20261121000001_dashboard_summary.sql` (Staging first; Production after `20261120000001_homework_tracker.sql` at go-live). Two read-only functions, `dashboard_today()` and `dashboard_summary()`, each checking who is asking; no new tables or indexes. Until it has run, the Dashboard shows its header and a "Not set up yet" note.
+- Speed on 5 school years of made-up data: `dashboard_today` 4–6 ms, `dashboard_summary` 125–180 ms for office staff and about 40 ms for a teacher, each answer about 8 KB; the page is 10 KB compressed. The old Dashboard read about 1.7 MB of rows, and three of its reads were over the 1,000-row limit. Nothing asks Google while the page is made.
+- Checked: 1,010 database checks pass without the AI folder (new file `77-dashboard-summary`, 45 checks), 105 unit tests pass (`npm test`, 18 new), type check, lint and `next build` pass, and the page was looked at in a production build on a laptop and a phone with a busy day. Not yet: Staging, and the GitHub test run.
+
+**Files changed:** `supabase/migrations/20261121000001_dashboard_summary.sql` (new), `Automation Testing/database/77-dashboard-summary.test.sql` (new), `web/src/app/(portal)/page.tsx`, `(portal)/dashboard.module.css`, `(portal)/_dashboard/` (new: `load.ts`, `model.ts`, `model.test.ts`, `Today.tsx`, `Summary.tsx`, `teacher.module.css`; changed: `NudgeButton.tsx`, `homework.ts`, `NextClass.tsx`, `TeacherExtras.tsx`; removed: `data.ts`, `HomeworkPanel.tsx`, `Sparkline.tsx`, `BarChart.tsx`, `charts.module.css`), `(portal)/students/` (`page.tsx`; new: `StudentCharts.tsx`, moved: `BarChart.tsx`, `charts.module.css`), `Help/28-dashboard.md` (new), `Help/03-core-admin-screens.md`, `Help/13-staging-and-production.md`, `Help/20-automation-testing.md`, `Help/README.md`, this guide.
+
+### 2026-11-19 — Homework Tracker speed audit and fixes (guide 27)
+**What changed:**
+- Audit of the Homework Tracker on 5 school years of test data (837,000 results, 1.2 million files), timing every database call, the page in a Next.js production build, and the browser as a laptop and a slow phone. Findings H1–H8 in the new guide 27 (Process Improvement / Optimization).
+- Found: a student's **All their classes** and a batch kept open across school years grew without limit (5.4 MB and 8.3 MB pages, 3.5–3.7 s on a phone after 5 years); the grid and table were sent twice (about 1 MB for a normal term tab); two steps read every homework in the database.
+- Fixed: both views show **one school year** (1 September to 31 August) with a **School year** chooser when there are other years (red number = still needing action); tiles, tabs, rates and Upcoming follow the year. The grid (`BatchGrid.tsx`) and student table (`StudentTable.tsx`) are client components sent as data; cells lose the duplicate `aria-label` and prefetch; the full reads are gone.
+- Result: every staff call 19–53 ms, the biggest page 0.7 MB (85 KB compressed), a normal tab 0.45 MB (52 KB compressed), ready in 0.2 s on a laptop and under 0.85 s on a slow phone. The rest of the app is unaffected (only the two `enrolments` indexes; about 6 microseconds more per enrolment).
+- Database: same script `20261120000001_homework_tracker.sql` (not run anywhere yet): adds `homework_school_year(date)` and a `year` argument to `homework_tracker_student` and `homework_tracker_batch` (0 = every year, for an export and the tests), and drops the two-argument versions if they were run. Still safe to run twice.
+- Checked: 1028 database checks pass (`76-homework-tracker` now 46, date-proof), 9 unit tests pass, type check and lint of these files pass, both views run in a production build with no console errors. Not yet: the full `npm test`, `npm run build` and `PROD_SQL=yes` run on your computer or GitHub.
+
+**Files changed:** `supabase/migrations/20261120000001_homework_tracker.sql`, `Automation Testing/database/76-homework-tracker.test.sql`, `web/src/app/(portal)/homework-tracker/` (`BatchGrid.tsx` and `StudentTable.tsx` new; `BatchView.tsx`, `StudentView.tsx`, `parts.tsx`, `query.ts`, `page.tsx`, `tracker.module.css`), `web/src/lib/homework/tracker.ts` and `tracker.test.ts`, `Help/27-homework-tracker-speed-audit.md` (new), `Help/26-homework-tracker.md`, `Help/README.md`, `Help/20-automation-testing.md`, this guide.
+
+### 2026-11-19 — Homework Tracker (guide 26)
+**What changed:**
+- New page **Homework Tracker** (`/homework-tracker`, menu after Attendance) for admins and office staff: pick Year › Batch › Student.
+- **Batch view:** tiles (Assigned, Overdue, Submitted with the oldest wait, Corrected, Not given, Upcoming), a tab per term plus Other homework, and a grid of students × homework with a letter and colour per status, each student's Done / On time / Mark for the year.
+- **Student view:** tiles, Completed / On time / Average mark / Corrected after, tabs (Needs action first), every homework with dates, on time or late, mark, files, 🖊️ Mark and Batch page; This batch / All their classes.
+- **Not given:** homework set while the student was in the batch but never given to them. **Upcoming:** Lesson library homework not sent yet, expected on its Lesson Tracker date, with Lesson behind plan, **Not sent** (lesson completed, Hw not ticked) and Worksheet missing.
+- Ways in: batch page header button, student page header button, dashboard Students falling behind › Homework.
+- Decisions (19 Nov): no due date = never overdue; "Corrected by" not needed now; both views in the first build; staff only.
+- Database: `20261120000001_homework_tracker.sql` (Staging first; Production after `20261119000002_meet_check_in.sql` at go-live). Read-only `security invoker` functions `homework_tracker_student`, `homework_tracker_batch`, `homework_tracker_upcoming`, `homework_state`, `homework_in_on`, with `jit = off`; indexes `enrolments_student_idx` (guide 19 P9) and `enrolments_batch_all_idx`. No new tables.
+- Speed (local copy, 180,000 results): Student view 21 ms, Batch view 55 ms (2.7 s before `jit = off`).
+- Checked: 1017 database checks pass (new file `76-homework-tracker`, 35 checks), new unit tests `lib/homework/tracker.test.ts` (8) pass, type check and lint of the new files pass. Not yet: the full `npm test`, `npm run build` and `PROD_SQL=yes` run on your computer or GitHub.
+
+**Files changed:** `supabase/migrations/20261120000001_homework_tracker.sql` (new), `Automation Testing/database/76-homework-tracker.test.sql` (new), `web/src/app/(portal)/homework-tracker/` (new: `page.tsx`, `query.ts`, `BatchView.tsx`, `StudentView.tsx`, `parts.tsx`, `AutoSubmit.tsx`, `tracker.module.css`), `web/src/lib/homework/tracker.ts` and `tracker.test.ts` (new), `components/AppShell.tsx`, `components/icons.tsx`, `app/(portal)/batches/[id]/page.tsx`, `app/(portal)/students/[id]/page.tsx`, `app/(portal)/_dashboard/HomeworkPanel.tsx`, `app/(portal)/dashboard.module.css`, `Help/26-homework-tracker.md` (new), `Help/README.md`, `Help/20-automation-testing.md`, this guide.
+
+### 2026-11-19 — Meet check-in: shared family accounts, nightly check, faster Class Schedule (guide 21, section 15)
+**What changed** (fixes 2, 3 and 4 from the outside review):
+- **Brothers and sisters on one Google account.** The app no longer links a parent's email by itself when the family has more than one child still with us. An account linked to one child that turns up in their brother's or sister's class counts as unidentified there, so no Join class press is taken back and the class is listed in Needs attention.
+- **Nightly check.** Vercel Cron calls `/api/cron/meet-check` every night (`web/vercel.json`, about 11:30 PM UK in winter): every unfinished class of the last 7 days, with truncated exponential backoff when Google can't be asked. Works on Vercel's free plan. Needs **`CRON_SECRET`** in Vercel's environment variables; Vercel runs it on Production only (on Staging, call it with curl, guide 21 section 15).
+- **Faster Class Schedule.** One class's questions to Google Meet give up together after 10 seconds (a Classroom list after 8), and the page shows today and the week at once while the Live now cards wait for Meet.
+- No SQL change. `middleware.ts` lets `/api/cron/` through (the route checks the secret itself).
+- Checked: `npm test` 78 pass (new `withinTime.test.ts`, family account tests in `liveClass.test.ts`), database checks unchanged (982), type check, lint and build pass.
+
+**Files changed:** `web/vercel.json` (new), `web/src/app/api/cron/meet-check/route.ts` (new), `web/src/lib/withinTime.ts` (new), `lib/withinTime.test.ts` (new), `lib/meetCheck.ts`, `lib/meetCalls.ts`, `lib/classSchedule.ts`, `lib/liveClass.ts`, `lib/liveClass.test.ts`, `middleware.ts`, `app/(portal)/class-schedule/page.tsx`, `class-schedule/TeacherSchedule.tsx`, `Help/21-class-link-attendance.md`, `Help/13-staging-and-production.md`, `Help/20-automation-testing.md`, `Help/25-meet-attendance-audit.md`, this guide.
+
+### 2026-11-19 — Teacher's Meet record back in full, for record keeping (guide 21, section 15)
+**What changed:**
+- The "joined only" change below is reversed at your request: the teacher's record again has first join, last leave, minutes in the call, drop-outs, On time / Late (late after 5 minutes) and the Teachers tab totals, as first built.
+- It is described everywhere as **record keeping** (a log of each class), not an assessment of teachers; the Teachers tab says so.
+- Same SQL script, `20261119000002_meet_check_in.sql`. Safe to run over either earlier version: over "joined only" it adds the time columns back and turns Joined into On time or Late from the first join (Didn't join into Absent). Press Refresh from Meet on a class to fill in its minutes and drop-outs again.
+- Checked: 982 database checks pass (919 with `PROD_SQL=yes`), `npm test` 69 pass, type check, lint and build pass; running the script over the "joined only" version was tested.
+
+**Files changed:** the same files as the entry below.
+
+### 2026-11-19 — Teachers: only whether they joined the Meet call (guide 21, section 15)
+**What changed:**
+- An outside review pointed out that Google's Meet API guide says the API "isn't intended for performance tracking or user evaluation" and that Meet data shouldn't be collected for that. Decision: the teacher's record now keeps **only whether and when the teacher joined**, so staff can see the class ran.
+- Removed: On time / Late for teachers (the 5-minute rule), minutes in the call, drop-outs, the last leave time, and the totals on the Attendance page's Teachers tab. The app no longer asks Google for each teacher's stretches in the call.
+- The Teacher line reads "Joined the call at 4:03 PM" or "Meet didn't see them in the call". Staff correct it to **Joined** or **Didn't join**, with a reason.
+- Same SQL script, `20261119000002_meet_check_in.sql`, changed. It is safe to run over the first version: it drops the timing columns and turns On time and Late into Joined (Absent into Didn't join). Students are unchanged.
+- The Class Schedule's live red **teacher not detected** (section 12) stays; it isn't saved.
+- Checked: 986 database checks pass (923 with `PROD_SQL=yes`), `75-meet-check-in` now 76 checks; `npm test` 65 pass; type check, lint and build pass. Running the new script over the first version was tested too.
+
+**Files changed:** `supabase/migrations/20261119000002_meet_check_in.sql`, `Automation Testing/database/75-meet-check-in.test.sql`, `web/src/lib/liveClass.ts`, `lib/liveClass.test.ts`, `lib/meetCheck.ts`, `lib/google/meet.ts`, `lib/attendanceReport.ts`, `app/(portal)/batches/MeetCheckBox.tsx`, `batches/AttendanceSection.tsx`, `batches/meetActions.ts`, `extra-classes/[id]/page.tsx`, `attendance/page.tsx`, `Help/21-class-link-attendance.md`, `Help/24-extra-classes.md`, `Help/25-meet-attendance-audit.md`, `Help/15-teacher-login.md`, `Help/20-automation-testing.md`, this guide.
+
+### 2026-11-19 — Checked in from Google Meet, and the teacher's join (guide 21, section 15)
+**What changed:**
+- A student is now checked in by **joining the class's Google Meet call**: their first join decides Present, or Late after 10 minutes. It shows as **Checked in (Meet)**. Join class still checks them in straight away as **Checked in (button)**.
+- When Meet saw the class's call, a press with no join in it goes back to **Has not checked in** once the class is over (the press time stays on the attendance). The press counts when Meet can't see the class: no Meet room made by the app, nobody started the room, or Google couldn't be reached. It is also kept while someone in the call couldn't be identified. A mark saved by staff or the teacher is never changed.
+- **The teacher's join is recorded** for every class with a Meet room: first join, last leave, minutes in the call and drop-outs. On time up to 5 minutes after the start, Late after that, or Not seen in Meet. Staff can correct it (On time, Late or Absent) with a reason; what Meet said is kept. *(Cut back later the same day to only whether and when the teacher joined: see the entry above.)*
+- **No timer.** A class is checked when its attendance or extra class page is opened, while the Class Schedule shows it live, and when a student opens their login; a catch-up after dashboards, the Attendance page and the student login checks up to 3 unfinished classes from the last 7 days. A class is checked for the last time once it is over and its calls have ended, and then never asked about again (except with **Refresh from Meet**).
+- Every call in the class's time counts (a restarted call is still the same class), which also fixes the Class Schedule reading only the latest call. Google Meet and Classroom requests give up after 8 seconds.
+- Batch page › Attendance and the extra class page have a **Google Meet** box (what Meet found, the Teacher line, **Refresh from Meet**, **Correct the teacher's attendance**). The Attendance page has a new **Teachers** tab, and **Needs attention** lists classes Google Meet didn't confirm. **This is…** and **Not them?** work the class out again straight away.
+- New SQL script `20261119000002_meet_check_in.sql` (Staging first; Production at go-live, after `20261119000001_lesson_tracker.sql`). Nothing new in Google or Vercel. Until it has run, the pages work as before.
+- Audit findings done: A1, A3, A5, A16; A10 and A11 in part (guide 25).
+- Checked: 982 database checks pass (919 with `PROD_SQL=yes`), new test `75-meet-check-in` (72 checks), new unit tests `web/src/lib/liveClass.test.ts` (`npm test`, 69 pass), type check, lint and build pass.
+
+**Files changed:** `supabase/migrations/20261119000002_meet_check_in.sql` (new), `Automation Testing/database/75-meet-check-in.test.sql` (new), `web/src/lib/meetCheck.ts` (new), `lib/meetCalls.ts` (new), `lib/liveClass.test.ts` (new), `lib/liveClass.ts`, `lib/format.ts`, `lib/google/auth.ts`, `lib/google/meet.ts`, `lib/google/classroom.ts`, `lib/classSchedule.ts`, `lib/extraMeet.ts`, `lib/classLink.ts`, `lib/extraClasses.ts`, `lib/attendanceReport.ts`, `app/(portal)/batches/MeetCheckBox.tsx` (new), `batches/meetActions.ts`, `batches/AttendanceSection.tsx`, `batches/attendance.module.css`, `extra-classes/[id]/page.tsx`, `extra-classes/actions.ts`, `extra-classes/bits.tsx`, `attendance/page.tsx`, `(portal)/page.tsx`, `class-schedule/page.tsx`, `class-schedule/TeacherSchedule.tsx`, `class-schedule/actions.ts`, `(student)/me/page.tsx`, `Help/21-class-link-attendance.md`, `Help/24-extra-classes.md`, `Help/25-meet-attendance-audit.md`, `Help/15-teacher-login.md`, `Help/20-automation-testing.md`, `Help/13-staging-and-production.md`, `Help/README.md`, this guide.
+
+**How to check it works:** guide 21, section 15, "Testing on Staging".
+
+### 2026-11-19 — Audit of Google Meet join and attendance, and the Meet check-in plan (guide 25)
+**What changed:**
+- New guide `Help/25-meet-attendance-audit.md` (Process Improvement section): a read-only audit of Join class, Meet rooms, the Class Schedule's In Meet checks, matching people in the call and saving attendance, with findings A1–A16 ranked by priority and timings on a test database with 4 years of classes.
+- Priority 1: Checked in comes from the button press, not from being in the call (A1); the Classroom and Meet account numbers are still to be confirmed on Staging (A2); Google calls need a time limit (A3); check the Google sign-in screen is Internal or In production so the connection doesn't stop every 7 days (A4).
+- Part B: the latest plan for taking Checked in from Google Meet (first join decides Present or Late, reconnects and restarts handled, no timer to start with), and recording teachers' joins. Not built yet; three choices are open.
+- No code or SQL changed.
+
+**Files changed:** `Help/25-meet-attendance-audit.md` (new), `Help/README.md`, this guide.
+
+### 2026-11-18 — Lesson Tracker: a planned date for every class (guide 14, section 12)
+**What changed:**
+- The lesson plan spreadsheet has a **Class No.** column. Lessons with the same Class No. share one class; lessons without one get no date. Import reads it, warns about gaps, and a lesson taken out of the spreadsheet is now marked *removed from the plan* instead of staying in it (its progress and homework are kept).
+- Admins press **Set Lesson Tracker** on a batch: choose the start date and teaching days (and, if lessons are already completed, the whole year or only the classes not yet done), check the preview, and save. Classes skip Christmas (21 Dec–1 Jan) and Easter (Thursday to Sunday), and nothing is planned from 21 July. **Reset** and **Remove tracker** are in the same pop-up.
+- New page **Lesson plan with dates** (header button on the batch page, for admins, office staff and the batch's teacher): the whole plan, every term, with each lesson's planned date, status, completed date and **Early by N days / On time / Late by N days / Overdue / Due today**. The batch page's Lesson plan section shows the same per lesson.
+- **New batch** › **Create batch and set Lesson Tracker** (admins) creates the batch and opens the pop-up. A tracker needs the batch's weekly class times; only their days can be teaching days.
+- The batch page now opens with **every section closed** (Students and Upload Homework used to start open); press a section, a name in the section bar, or **Expand all**. A section still stays open after a save in the same tab.
+- Students (and family logins) get a **Lesson Plan** tab: their class's plan with Module, Lesson, Planned date, Status (Completed green on or before its date, red after it) and Completed on.
+- **Download Excel** (admins): Summary sheet plus one sheet per term in the template's layout, with real Excel dates.
+- The database checks every date again before saving (`set_lesson_tracker`), in one go: a refused save leaves the old tracker.
+- New unit tests for the planner and the Excel file (`cd web && npm test`, also in the GitHub check); 55 new database checks (`74-lesson-tracker`).
+- New library `write-excel-file` (MIT, writes .xlsx); `fflate` for the tests.
+- New SQL script `20261119000001_lesson_tracker.sql` (Staging first; Production at go-live, after `20261118000001_meet_linking.sql`). Until it has run, the pages hide the tracker and say the database isn't ready.
+
+### 2026-11-18 — Teachers can link people in their Meet call, and phone and signed-out callers can be linked (guide 21, section 14)
+**What changed:**
+- The batch's teacher now sees who is in their own class's Meet call on their Class Schedule (**Who is in the call** on the Live now card, or a class in *Today*), with the same details table as staff, and can use **This is…** and **Not them?** for their own class.
+- A teacher can only link people to themselves or a student enrolled in that batch now, only in their own open batch, and can't take over a Google account already linked to someone outside their batch (the office can). Teachers don't see parents' emails or phones, WhatsApp parent, or the name of someone outside the batch that an account is linked to.
+- Someone who joined **by phone** or **without signing in to Google** can now be linked too, with **Save for this class**: for that one call only, because Google gives them no id that lasts. If they drop out and rejoin the same call with the same name, they are still recognised.
+- **This is…** and **Not them?** (for staff too) now go through database functions that check who may link whom, and the app first checks with Google Meet that the account or caller really is in that batch's call today. Every link and unlink is kept in a history (`google_link_events`), readable by staff.
+- New SQL script `20261118000001_meet_linking.sql` (Staging first; Production at go-live, after `20261117000001_class_notes_for_students.sql`). Until it has run on Staging, This is… and Not them? can't save.
+- Not done yet (possible follow-up): the same for extra classes' Meet calls.
+- Checked: 855 database checks pass (792 with `PROD_SQL=yes`), new test `73-meet-linking` (49 checks), type check, lint and build pass.
+
+**Files changed:** `supabase/migrations/20261118000001_meet_linking.sql` (new), `Automation Testing/database/73-meet-linking.test.sql` (new), `66-meet-rooms.test.sql`, `72-teacher-class-schedule.test.sql`, `web/src/lib/classSchedule.ts`, `lib/liveClass.ts`, `lib/google/meet.ts`, `app/(portal)/class-schedule/actions.ts`, `class-schedule/LiveDetails.tsx` (new, the details panel shared by the staff and teacher pages), `class-schedule/page.tsx`, `class-schedule/TeacherSchedule.tsx`, `Help/21-class-link-attendance.md`, `Help/15-teacher-login.md`, `Help/20-automation-testing.md`, `Help/13-staging-and-production.md`, this guide.
+
+**How to check it works:** guide 21, section 14, "Testing on Staging".
+
+### 2026-11-18 — 12-hour clock everywhere
+**What changed:**
+- Every time on screen now uses the 12-hour clock, for example **4:30 PM**: Class Schedule (staff and teacher), Next class box, batch pages and class times, attendance, the Attendance page and its CSV, extra classes (pages, lists, history, CSV), the student and family login, enquiry history, and "Updated …" stamps.
+- Messages from the database that contain a time (for example a teacher time clash) are shown with 12-hour times too, as are the batch schedules on the Batches list and the student form.
+- One shared formatter in `web/src/lib/format.ts` (`clock12`, `times12`, `formatClock`, `formatTime`). The database and the app's own logic still use 24-hour times; only what is shown changed. No SQL change.
+- Time boxes on forms (batch class times, extra class start time) are the browser's own time picker, which shows 12 or 24 hours from the computer's language settings; the app can't change that.
+- Checked: type check, lint and build pass.
+
+**Files changed:** `web/src/lib/format.ts`, `lib/extraClasses.ts`, `lib/liveClass.ts`, `lib/classLink.ts`, `components/Alerts.tsx`, `app/(portal)/class-schedule/page.tsx`, `class-schedule/TeacherSchedule.tsx`, `class-schedule/LiveRefresh.tsx`, `_dashboard/NextClass.tsx`, `batches/page.tsx`, `batches/[id]/page.tsx`, `batches/BatchForm.tsx`, `batches/AttendanceSection.tsx`, `attendance/page.tsx`, `attendance/export/route.ts`, `enquiries/[id]/page.tsx`, `extra-classes/ExtraClassForm.tsx`, `settings/import/ImportForm.tsx`, `students/StudentForm.tsx`, `(student)/me/dashboard.ts`, `(student)/me/classes/page.tsx`.
+
+### 2026-11-18 — Class Schedule for teachers (guide 21, section 13)
+**What changed:**
+- Teachers now have **Class Schedule** in their menu: their own classes only, read-only. Live now (their weekly and extra classes on now, with **Join class** and **Open attendance**), Today (weekly and extra classes in one timeline, with the attendance line), their extra classes this week, their weekly timetable, and a list of their batches with no class time yet.
+- Not for teachers (they stay on the staff page): who is in the Meet call, teacher not detected, the class details table, unidentified guests and **This is…**, **WhatsApp parent**. A typed-in `?class=` link does nothing on the teacher page.
+- Kept to their own classes by the database rules that already exist (teacher login, Meet rooms, extra classes), and in the app as a second lock (the page asks for this teacher's batches and extra classes only). A red box warns a teacher if two of their classes are at the same time (only possible for times saved before the clash checks).
+- The staff Class Schedule is unchanged.
+- **No new SQL script**, so nothing to run on Staging or Production for this.
+- Checked: 806 database checks pass (33 new in `72-teacher-class-schedule`), 743 without the AI folder (`PROD_SQL=yes`); type check, lint and build pass.
+
+**Files added / changed:** `web/src/app/(portal)/class-schedule/TeacherSchedule.tsx` (new), `class-schedule/page.tsx` (teachers get TeacherSchedule; staff page unchanged), `class-schedule/ExtraSchedule.tsx` (teacher filter, teacher view without Teacher column or Create link), `web/src/lib/classSchedule.ts` (optional teacher filter, batches without class times), `web/src/components/AppShell.tsx` (teacher menu link), `Automation Testing/database/72-teacher-class-schedule.test.sql` (new), `Help/21-class-link-attendance.md` (section 13), `Help/15-teacher-login.md`, `Help/20-automation-testing.md`, `Help/README.md`.
+
+**How to check it works:** guide 21, section 13, "Testing on Staging".
+
+### 2026-11-17 — Assigned date on the student's homework page (guide 12, section 3)
+**What changed:**
+- **My homework** (`/me/homework`) now shows **Assigned <date>** on every card in all three tabs, so students and parents can see when each homework was set. On the Assigned tab the due date follows it (**Assigned 12 Nov 2026 · Due 19 Nov 2026**, or **Overdue: was due …**). Before, the set date only showed when there was no due date.
+- No SQL change: `my_homework()` already returns `set_on`.
+
+**Files changed:** `web/src/app/(student)/me/homework/page.tsx`, `Help/12-student-login.md`.
+
+### 2026-11-17 — Class notes for one student or chosen students (guide 22, section 9)
+**What changed:**
+- The batch page's **Add a note** form asks **Who can see it?**: **Whole batch** (as before) or **Chosen students** (a tick list with Select all). Each note shows **Whole batch** or **For: <names>**.
+- New card on the student page, **Notes and documents for <name>**: everything that student can see, and a form to add a note for that student only, in one of their classes or (staff only) as a personal note not for any class.
+- Students and families see these in the same Class Notes/Documents tab, marked **Just for you**; personal notes sit under a **Personal** tab. Other students never see them.
+- A document for one student goes to their own Drive folder (**Students › <code name> › Class notes**); for several students or the whole batch, to **Class notes › <batch code>** as before.
+- Decisions (17 Nov): personal notes allowed (staff only); teachers can't see personal notes (office only); who a note is for can't be changed after saving; personal notes stay while the login works; a WhatsApp message to the family is for later.
+- Checked: 710 database checks pass without the AI folder (45 new); type check, lint and build pass.
+
+**Files changed:** `supabase/migrations/20261117000001_class_notes_for_students.sql` (new; Staging first, Production at go-live after `20261115000001_extra_classes.sql`), `Automation Testing/database/67-class-notes-students.test.sql` (new), `web/src/lib/classNotes.ts`, `web/src/app/(portal)/batches/notesActions.ts`, `batches/ClassNoteForm.tsx`, `batches/ClassNotesSection.tsx`, `batches/classNotes.module.css`, `batches/[id]/page.tsx`, `students/StudentNotesCard.tsx` (new), `students/[id]/page.tsx`, `(student)/me/notes/page.tsx`, `(student)/me/notes/notes.module.css`, `Help/22-class-notes.md`, `Help/README.md`.
+
+### 2026-11-15 — Extra classes: changes after a code review (guide 24)
+**What changed:**
+- The version check now covers who is on the class: adding or taking off a student, or changing their missed class, raises the version, so a form opened earlier can't silently take a newly added student off again. Check-ins and register marks don't change it.
+- The register checks each student's saved mark one save at a time (row lock), so two saves at the same moment can't skip the "reason needed" rule. The check-in does the same.
+- Batch class times are now checked against extra classes too: a weekly time is refused when it starts during one of the teacher's upcoming extra classes on that weekday (batch form, Bulk import, SQL; also when a batch changes teacher or is reopened). `check_teacher_times` is replaced inside `20261115000001_extra_classes.sql`, with the same lock as before.
+- **Recreate room** (batch and extra class rooms) now closes the old room after switching Join class to the new one: it is set to Restricted (only invited people get in without knocking; the app invites nobody) and any call still going on in it ends. If Google refuses, the message says the old link may still work. Rooms stay open, as decided on 14 Nov.
+- A teacher's Join class link (`/batches/<id>/meet`, `/extra-classes/<id>/meet`) opens the room only at class time, checked on the server as well as on the page. Staff can still open rooms at any time.
+- Wording: the 20-second Meet cache is described as per server copy (best-effort on Vercel), and the extra class history as append-only in normal use (the clear-data script and the database owner can still remove it).
+- Not adopted from the review: a "creating" lock for Meet rooms (the extra room is never shown to anyone), making the Meet link page read-only (it only makes the class's own missing room), and a cap on students per class (no limit, as decided).
+- Checked: 728 database checks pass (7 new), 665 without the AI folder; type check, lint and build pass.
+
+**Files changed:** `supabase/migrations/20261115000001_extra_classes.sql`, `Automation Testing/database/71-extra-classes.test.sql`, `web/src/lib/google/meet.ts`, `web/src/lib/meetRoom.ts`, `web/src/lib/extraMeet.ts`, `web/src/lib/classSchedule.ts` (comments), `web/src/app/(portal)/batches/meetActions.ts`, `batches/MeetRoomBlock.tsx`, `batches/[id]/meet/route.ts`, `extra-classes/actions.ts`, `extra-classes/[id]/page.tsx`, `extra-classes/[id]/meet/route.ts`, `Help/24-extra-classes.md`, `Help/21-class-link-attendance.md` (section 12), `Help/20-automation-testing.md`.
+
+### 2026-11-15 — Extra classes: one-off classes such as catch-ups (guide 24)
+**What changed:**
+- Staff book a one-off **extra class** for one or more students (no limit): a catch-up for a missed class (chosen from the student's absences in the last 8 weeks), extra practice, exam prep or other. Subject, teacher, date, UK start time, length (30 to 120 minutes), a note (optionally shown to the family). From the student's page (**Book extra class**, **Record a past one**) or menu › **Extra classes**. Only staff book, change, cancel and restore; teachers see, join and take the register for their own.
+- A **Clash check** while filling in the form, with clear messages: the teacher's other extra classes, the teacher's weekly class at the same start time, a student's other extra classes and anyone who has left are refused; an overlapping weekly class or a teacher on leave is a warning that **Book anyway** overrides (kept in the history). The database checks again when saving, under the same lock as batch class times, and a version number stops two people overwriting each other.
+- Each class has its own page (code X-001 and up): details, **Join class**, its own **Meet room** made by the app's Google account, the register (opens 15 minutes before the start; late after 10 minutes; staff marks are final and corrections need a reason), who is in the Meet call while it is on (staff), **WhatsApp parent**, **Reschedule or change** (a reason is needed to move it or change the teacher), **Cancel** (who asked and why), **Restore**, **Book again** and a full **History** that nobody can change.
+- Statuses worked out from the times and the register: Upcoming, Live, To mark, Done, No-show, Cancelled.
+- New **Extra classes** page (menu, staff and teachers): filters (dates, status, student, teacher, subject, type, booked by, cancelled by, catch-ups only, code), status tiles and hours taught, **List**, **Needs attention** (staff: registers not taken, teachers who have left or are on leave, missing Meet rooms, students who have left, no-shows not rebooked) and **History**, each with a CSV export.
+- Shown elsewhere: an **Extra classes** card on the student page (next 3, last 5 with the result, this term's counts); the teacher dashboard (extra classes in **Next class**, registers to take, and what the office changed in the last 48 hours: New, Moved, Cancelled, Back on, Now yours, Student added or taken off); the **Class Schedule** page (live cards with check-ins, and this week's table); the student and family dashboard and **My classes** (**I'm here, open class** checks in and opens Meet; "Extra classes: attended X of Y"). They are kept out of the weekly attendance % (decision of 14 Nov); the Attendance page links to them.
+- When a student leaves, their upcoming extra classes are cancelled; on a class with other students they are just taken off.
+- New tables `extra_classes`, `extra_class_students`, `extra_class_attendance` and `extra_class_events` (the history) in `20261115000001_extra_classes.sql` (Staging now, Production at go-live, after `20261114000001_meet_rooms.sql`). No new teacher rules: teachers and students read through checked functions. Nothing new in Google, `.env.local` or Vercel.
+- Checked: 721 database checks pass (104 new in `71-extra-classes`), 658 without the AI folder (728 and 111 after the review changes above); type check, lint and build pass. Not yet tried against the real Staging database and Google.
+
+**Files added / changed / removed:**
+- `supabase/migrations/20261115000001_extra_classes.sql`, `Automation Testing/database/71-extra-classes.test.sql` — new; `supabase/clear_all_people_data.sql` — changed (clears the extra class tables too).
+- `web/src/lib/extraClasses.ts`, `web/src/lib/extraMeet.ts` — new.
+- `web/src/app/(portal)/extra-classes/` — new: `page.tsx`, `actions.ts`, `ExtraClassForm.tsx`, `formOptions.ts`, `bits.tsx`, `extra.module.css`, `new/page.tsx`, `[id]/page.tsx`, `[id]/edit/page.tsx`, `[id]/meet/route.ts`, `export/route.ts`.
+- `web/src/app/(portal)/students/ExtraClassesCard.tsx`, `_dashboard/TeacherExtras.tsx`, `class-schedule/ExtraSchedule.tsx` — new; `students/[id]/page.tsx`, `_dashboard/NextClass.tsx`, `page.tsx`, `class-schedule/page.tsx`, `attendance/page.tsx`, `components/AppShell.tsx`, `components/icons.tsx` — changed.
+- `web/src/app/(student)/me/myExtras.ts`, `me/classes/ExtraClasses.tsx`, `JoinExtraButton.tsx`, `extraActions.ts`, `extraClasses.module.css` — new; `me/page.tsx`, `me/classes/page.tsx` — changed.
+- `Help/24-extra-classes.md` — new; `Help/README.md`, `Help/20-automation-testing.md`, `Help/13-staging-and-production.md` — updated.
+
+### 2026-11-14 — "Submit" instead of "Hand in"; statuses Assigned, Submitted, Corrected (guide 09, section 2)
+**What changed:**
+- Every homework screen now says **Submit** instead of "Hand in": the button (**Submit**, **Submit (3 pages)**), the WhatsApp link page (title "Submit homework", "Submit your homework here"), the student's My homework page, the WhatsApp message and the nudge message, and staff hints and messages.
+- Homework statuses are shown as **Assigned** (was Not handed in / To hand in), **Submitted** (was To mark / Handed in / Received) and **Corrected** (was Marked). **Excused** is unchanged. Student tabs and dashboard blocks: Assigned, Submitted, Corrected, Recently corrected. Staff dashboard: Submitted this week, Corrected this week, Corrected, not sent.
+- Teacher actions keep their names: **🖊️ Mark**, **Needs marking**, the "N to mark" badge and the **To mark** tile.
+- Words only: the database values (`pending`, `received`, `marked`, `excused`), code names (`handin_*`, `HandInForm`), the `/h/<code>` address and the `?tab=handed` / `?tab=marked` links are unchanged, so no SQL, nothing extra for Production and no test changes.
+- Guides 03, 08, 09, 10 and 12 updated to the new words.
+
+### 2026-11-14 — Class Schedule page with live Google Meet attendance (guide 21, section 12)
+**What changed:**
+- New staff page, menu › **Class Schedule**: **Live now** cards for classes on now (who is in the Google Meet call, the teacher in red as "teacher not detected" from 5 minutes after the start), class details with each student's Meet state, Join class press and register mark, **Today** and **This week**. It refreshes every 30 seconds while a class is on and the tab is on screen, and shows when it last updated.
+- Each batch gets a **Meet room** made by the app's Google account (made by Create Google Classroom, or **Create Meet room** / **Recreate room** on the batch page). The app saves the room's name, not its link, and asks Google for the current link when someone presses Join class. Rooms are open (anyone with the link joins), as decided on 14 Nov.
+- At class time, **Join class** opens the Meet room for students (after their check-in, as before), the teacher's batch page, the teacher's dashboard Next class box and the Batches list. Outside class time it opens Google Classroom as before.
+- Honest labels: "No join detected", never "absent"; a Join class press is shown on its own, as a click, not as attendance. The page never changes the register. No teacher check-in table: the teacher's presence comes from Meet.
+- People are recognised by their Google account: matched once from the Classroom class list by the teacher's or parent's email (only sure matches), or by staff with **This is…**; **Not them?** removes a wrong link.
+- Light on Google and the database: Google is asked at most every 20 seconds per class (shared by every open page), the Classroom class list only while someone is unidentified (kept 2 minutes), the room link at most every 6 hours. No background jobs, nothing saved on each refresh.
+- New tables `batch_meet_rooms` and `google_people` in `20261114000001_meet_rooms.sql` (Staging now, Production at go-live). Only the server writes them. The refresh token needs a fifth permission, `meetings.space.created`.
+- Checked: 617 database checks pass (30 new), and 554 with `PROD_SQL=yes`; type check, lint and build pass. Against a pretend Google: rooms, links, recreate, matching (including a parent account shared by two children), paging, caching, no call / no room / Google errors and the teacher warning: 42 new checks pass, and the 43 Classroom checks still pass.
+- Still to check against the real Google: that Classroom's account numbers match the ones Meet reports. If not, **This is…** still works.
+- Same day, after the first test (a teacher shown as an unidentified guest): the class list is now looked at again whenever someone new is unidentified (before, at most once every 10 minutes per class, so a teacher joining after someone else waited up to 10 minutes); Gmail addresses match whatever their dots, + or capitals; each unidentified guest says why the app couldn't tell who it is.
+
+**Files added / changed / removed:**
+- `supabase/migrations/20261114000001_meet_rooms.sql`, `Automation Testing/database/66-meet-rooms.test.sql` — new.
+- `web/src/lib/google/meet.ts`, `web/src/lib/meetRoom.ts`, `web/src/lib/liveClass.ts`, `web/src/lib/classSchedule.ts` — new; `web/src/lib/google/classroom.ts` (class members), `web/src/lib/classLink.ts` (shared class window), `web/src/lib/classroomSetup.ts` (makes the Meet room) — changed.
+- `web/src/app/(portal)/class-schedule/page.tsx`, `actions.ts`, `LiveRefresh.tsx`, `schedule.module.css` — new.
+- `web/src/app/(portal)/batches/meetActions.ts`, `MeetRoomBlock.tsx`, `[id]/meet/route.ts` — new; `ClassLinkSection.tsx`, `attendance.module.css`, `page.tsx`, `[id]/page.tsx`, `_dashboard/NextClass.tsx`, `_dashboard/homework.ts`, `(student)/me/classes/actions.ts`, `components/AppShell.tsx` — changed.
+- `Help/21-class-link-attendance.md` (section 12), `Help/20-automation-testing.md`, `Help/13-staging-and-production.md`, `Help/15-teacher-login.md` — updated.
+
+### 2026-11-13 — Next class box on the teacher dashboard (guide 15)
+**What changed:**
+- Teachers see a **Next class** box at the top of their dashboard: the next class (or "Class now" / "Starting soon" during its check-in time) with **Join class**, plus their next two classes in other batches. Join class uses the same link as their batch page.
+- Kept fast: two small queries, only for teachers, loaded on their own (in Suspense), so the rest of the dashboard never waits for them. Staff dashboards are unchanged. No database change.
+
+**Files added / changed:** `web/src/app/(portal)/_dashboard/NextClass.tsx` (new), `web/src/app/(portal)/page.tsx`, `dashboard.module.css`, `Help/15-teacher-login.md`.
+
+### 2026-11-13 — Create Google Classroom button (guide 21, section 11)
+**What changed:**
+- On a batch with no class link, staff press **Create Google Classroom**. The app makes the class with its own Google account (the Drive account), makes it active if Google allows it (a personal Gmail class needs one **Accept** press in Classroom), gives students **Join class** as soon as it is active, and invites the batch's teacher. The teacher's Join class appears once they accept Google's email.
+- Students' Join class is the class's **invite link** (the address plus the class code): the first press asks them to join, and after that it opens the class. The app doesn't invite or add students.
+- The batch page shows the steps with **Finish setup** (carries on from the last step that worked, never makes a second class or invitation), **Check now**, **Resend invite** and **Disconnect**. Opening the page checks with Google every couple of minutes while something is waiting, otherwise once a day. No background jobs.
+- A change of batch teacher is noticed: Finish setup takes back the old invitation and invites the new teacher.
+- The Drive and Classroom code share one Google sign-in (`lib/google/auth.ts`). The refresh token needs new Classroom permissions (guide 21 section 11, steps 1 to 4).
+- New table `batch_classrooms` in `20261113000002_classroom_setup.sql` (Staging now, Production at go-live). Only the server writes it.
+- Checked: 587 database checks pass (24 new), and 524 with `PROD_SQL=yes`; type check, lint and build pass. Every setup path (a timeout while creating or inviting, two presses at once, a declined or removed teacher, a teacher change, Disconnect and Create again) was tried against a pretend Google: 43 checks pass.
+
+**Files added / changed / removed:**
+- `supabase/migrations/20261113000002_classroom_setup.sql`, `Automation Testing/database/69-classroom-setup.test.sql` — new.
+- `web/src/lib/google/auth.ts`, `web/src/lib/google/classroom.ts`, `web/src/lib/classroomSetup.ts` — new; `web/src/lib/google/drive.ts` — uses `auth.ts`.
+- `web/src/app/(portal)/batches/ClassroomStatus.tsx`, `ClassroomButton.tsx`, `classroomActions.ts` — new; `ClassLinkSection.tsx`, `classActions.ts`, `attendance.module.css`, `page.tsx`, `[id]/page.tsx`, `teachers/TeacherForm.tsx` — changed.
+- `Help/21-class-link-attendance.md`, `Help/20-automation-testing.md`, `Help/13-staging-and-production.md`, `Help/05-gdrive-setup.md`, `Help/README.md` (guide 21 added to the index) — updated.
+
+### 2026-11-13 — Attendance page and a new student attendance card (guide 21, section 10)
+**What changed:**
+- New **Attendance** page in the menu (staff and teachers): filters for dates, batch, student and teacher kept in the address; five tiles; tabs **Attendance List** (one batch as a grid of P / L / A / C boxes, corrected marks ringed, dates link to the register), **All Attendance** (one row per mark, 50 per page, with a Show filter), **Corrections** and **Needs attention** (registers to confirm, classes with no register, absent in a row); **Export CSV**.
+- The student page Attendance card is redesigned so it stays the same size: period buttons (4 weeks, 12 weeks, This term, All), attended % and counts, warnings, one line of squares per class, and a link to the Attendance page.
+- The batch page has **Attendance List** buttons to the new page.
+- New read-only database functions in `20261113000001_attendance_report.sql` (Staging now, Production at go-live after the Prod Sql scripts). Teachers see only their own batches and students; the database checks it.
+- `PROD_SQL=yes` test runs now also run the migrations dated after the Prod Sql scripts, as Production will.
+- Checked: 563 database checks pass (45 new), and 500 with `PROD_SQL=yes`; type check, lint and build pass.
+
+**Files added / changed / removed:**
+- `supabase/migrations/20261113000001_attendance_report.sql`, `Automation Testing/database/68-attendance-report.test.sql` — new.
+- `web/src/lib/attendanceReport.ts`, `web/src/app/(portal)/attendance/page.tsx`, `attendance.module.css`, `export/route.ts` — new.
+- `web/src/app/(portal)/students/AttendanceCard.tsx` (rewritten), `attendanceCard.module.css` (new), `students/[id]/page.tsx`, `batches/[id]/page.tsx`, `batches/AttendanceSection.tsx`, `components/AppShell.tsx` — changed.
+- `Automation Testing/run-database-tests.sh`, `Help/21-class-link-attendance.md`, `Help/20-automation-testing.md`, `Help/13-staging-and-production.md` — updated.
 
 ### 2026-11-12 — Prod Sql: a new Production database in 4 files
 **What changed:**

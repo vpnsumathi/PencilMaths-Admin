@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { getViewer } from '@/lib/auth';
-import { formatClock } from '@/lib/format';
 import { loadSummary, loadToday } from './_dashboard/load';
 import { readShow } from './_dashboard/model';
 import { Summary, SummaryLoading } from './_dashboard/Summary';
 import { TeacherExtras } from './_dashboard/TeacherExtras';
 import { Today, TodayLoading } from './_dashboard/Today';
 import styles from './dashboard.module.css';
+import { ukClock } from '@/lib/ukTime';
 
 // The Dashboard, the landing page (guide 28). It answers three questions in order: what is happening today, what
 // needs me now, and how is the school doing this week. Every number links to the page that sorts it out.
@@ -44,7 +44,7 @@ export default async function Dashboard({ searchParams }: Props) {
     <>
       <header className={styles.top}>
         <div>
-          <p className={styles.date}>{longDate} · updated {formatClock(now.toISOString())}</p>
+          <p className={styles.date}>{longDate} · updated {ukClock(now.toISOString())}</p>
           <h1 className={styles.title}>{greeting(now)}{firstName && `, ${firstName}`}</h1>
         </div>
         {!teacher && (

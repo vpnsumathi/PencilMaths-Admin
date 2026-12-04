@@ -1,6 +1,7 @@
 // The Attendance page (/attendance) and its CSV export: reading the filters from the address, the date ranges,
 // and the shapes the database report functions return (supabase/migrations/20261113000001_attendance_report.sql).
-import { todayInUk, UUID } from './options';
+import { UUID } from './options';
+import { ukDate } from './ukTime.ts';
 
 export const RANGES = {
   week: 'This week',
@@ -52,7 +53,7 @@ export function termStart(date: string) {
 
 // A preset or custom range as two dates (UK days). Presets end today.
 export function rangeDates(range: Range, from?: string, to?: string) {
-  const today = todayInUk();
+  const today = ukDate();
   const iso = /^\d{4}-\d{2}-\d{2}$/;
   switch (range) {
     case 'week': {

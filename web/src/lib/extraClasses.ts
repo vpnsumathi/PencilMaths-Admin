@@ -3,8 +3,8 @@
 // database functions return (supabase/migrations/20261115000001_extra_classes.sql).
 import { termStart } from './attendanceReport';
 import { ATTENDANCE_LABEL, markLabel } from './classLink';
-import { todayInUk, UUID } from './options';
-import { clock12 } from './format';
+import { UUID } from './options';
+import { ukClock, ukDate } from './ukTime.ts';
 
 export type ExtraStatus = 'upcoming' | 'live' | 'to_mark' | 'done' | 'no_show' | 'cancelled';
 export type ExtraKind = 'catch_up' | 'extra_practice' | 'exam_prep' | 'other';
@@ -25,17 +25,12 @@ export const LENGTHS = [30, 45, 60, 90, 120];
 // ---------- Times (always UK time) ----------
 const UK = 'Europe/London';
 const part = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString('en-GB', { timeZone: UK, ...o });
-// "4:30 PM", for showing (12-hour clock, see lib/format.ts). ukClock24 ("16:30") is for sorting and comparing.
-export const ukClock24 = (iso: string) => part(iso, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-export const ukClock = (iso: string | null | undefined) => (iso ? clock12(ukClock24(iso)) : '');
 // "Mon 17 Nov 2026"
 export const ukDay = (iso: string) => part(iso, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 // "Mon 17 Nov 2026, 4:30 PM–5:15 PM"
 export const whenText = (starts: string, ends: string) => `${ukDay(starts)}, ${ukClock(starts)}–${ukClock(ends)}`;
 // "Mon 17 Nov, 4:30 PM" (no year), for short lines.
 export const shortWhen = (iso: string) => `${part(iso, { weekday: 'short', day: 'numeric', month: 'short' })}, ${ukClock(iso)}`;
-// A UK date ("2026-11-17") from a moment.
-export const ukDate = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: UK });
 
 const addDays = (date: string, days: number) => {
   const d = new Date(`${date}T00:00:00Z`);
@@ -45,7 +40,7 @@ const addDays = (date: string, days: number) => {
 
 // "Today, 5:00 PM", "Tomorrow, 5:00 PM" or "Monday 17 Nov, 5:00 PM" (UK time), like the weekly classes' next-class label.
 export function dayLabel(iso: string) {
-  const today = todayInUk();
+  const today = ukDate();
   const date = ukDate(iso);
   const day = date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow'
     : new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -230,7 +225,7 @@ export type Tab = keyof typeof TABS;
 
 // A preset or custom range as UK dates. null: no limit on that side.
 export function rangeDates(range: Range, from?: string, to?: string): { from: string | null; to: string | null } {
-  const today = todayInUk();
+  const today = ukDate();
   const iso = /^\d{4}-\d{2}-\d{2}$/;
   switch (range) {
     case 'week': {

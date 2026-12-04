@@ -2,8 +2,9 @@ import Link from 'next/link';
 import { Field } from '@/components/Field';
 import ui from '@/components/ui.module.css';
 import { inputTime } from '@/lib/format';
-import { todayInUk, WEEKDAYS, yearLabel, YEARS } from '@/lib/options';
+import { WEEKDAYS, yearLabel, YEARS } from '@/lib/options';
 import { createBatch, updateBatch } from './actions';
+import { ukDate } from '@/lib/ukTime';
 
 export type Batch = {
   id: string;
@@ -72,7 +73,7 @@ export function BatchForm({ batch, subjects, teachers, embedded = false, tracker
             <input name="capacity" type="number" min={1} max={12} required defaultValue={batch?.capacity ?? 3} className={ui.input} />
           </Field>
           <Field label="Started on">
-            <input name="started_on" type="date" defaultValue={batch?.started_on ?? todayInUk()} className={ui.input} />
+            <input name="started_on" type="date" defaultValue={batch?.started_on ?? ukDate()} className={ui.input} />
           </Field>
         </div>
       </section>

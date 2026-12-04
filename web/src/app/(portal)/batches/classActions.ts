@@ -5,8 +5,9 @@ import { requireStaff, requireStaffOrTeacher } from '@/lib/auth';
 import { CLASS_LINK_HELP, cleanClassLink } from '@/lib/classLink';
 import { redirectWith, text } from '@/lib/form';
 import { formatDate } from '@/lib/format';
-import { todayInUk, UUID } from '@/lib/options';
+import { UUID } from '@/lib/options';
 import { createClient } from '@/lib/supabase/server';
+import { ukDate } from '@/lib/ukTime';
 
 // The class link (Google Classroom) and the attendance register on the batch page.
 // See Help/21-class-link-attendance.md and supabase/migrations/20261111000001_class_link_attendance.sql.
@@ -62,7 +63,7 @@ export async function saveRegister(form: FormData) {
   const path = `/batches/${batchId}`;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(classDate)) redirectWith(path, 'error', 'Choose the class date.');
   const back = `${path}?class_date=${classDate}`;
-  if (classDate > todayInUk()) redirectWith(path, 'error', 'Attendance can\'t be taken for a date in the future.');
+  if (classDate > ukDate()) redirectWith(path, 'error', 'Attendance can\'t be taken for a date in the future.');
 
   const marks: { student_id: string; status: string; reason?: string }[] = [];
   for (const [key, value] of form.entries()) {

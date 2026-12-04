@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { HandInForm } from '@/app/h/[code]/HandInForm';
 import { formatDate } from '@/lib/format';
-import { todayInUk } from '@/lib/options';
 import { createClient } from '@/lib/supabase/server';
 import styles from '../../student.module.css';
 import { handInMyFile } from './actions';
+import { ukDate } from '@/lib/ukTime';
 
 export const metadata = { title: 'My homework' };
 
@@ -84,7 +84,7 @@ export default async function MyHomework({ searchParams }: { searchParams: Promi
   const supabase = await createClient();
   const { data } = await supabase.rpc('my_homework');
   const homework = (data ?? []) as Homework[];
-  const today = todayInUk();
+  const today = ukDate();
 
   const toDo = homework.filter((h) => h.status === 'pending');
   const handedIn = homework.filter((h) => h.status === 'received' || h.status === 'excused');

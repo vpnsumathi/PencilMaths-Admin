@@ -2,10 +2,11 @@ import { ConfirmButton } from '@/components/ConfirmButton';
 import ui from '@/components/ui.module.css';
 import { cleanClassLink } from '@/lib/classLink';
 import { isPending, refreshClassroom, type ClassroomRow } from '@/lib/classroomSetup';
-import { formatDay, formatClock } from '@/lib/format';
+import { formatDay } from '@/lib/format';
 import styles from './attendance.module.css';
 import { ClassroomButton } from './ClassroomButton';
 import { disconnectClassroomAction, resendClassroomInvite, setUpClassroom } from './classroomActions';
+import { ukClock } from '@/lib/ukTime';
 
 type Props = {
   row: ClassroomRow;
@@ -111,7 +112,7 @@ export function ClassroomSteps({ row, teacher, batchTeacher }: Props) {
             Disconnect
           </ConfirmButton>
         </form>
-        {row.checked_at && <span className={ui.stamp}>Checked with Google {formatDay(row.checked_at)} {formatClock(row.checked_at)}</span>}
+        {row.checked_at && <span className={ui.stamp}>Checked with Google {formatDay(row.checked_at)} {ukClock(row.checked_at)}</span>}
       </div>
     </>
   );

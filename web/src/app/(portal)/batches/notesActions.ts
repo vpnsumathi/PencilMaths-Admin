@@ -11,6 +11,7 @@ import { fileInfo, startBrowserUpload, trashFile, uploadFile } from '@/lib/googl
 import { MAX_BYTES } from '@/lib/homework/handin';
 import { UUID } from '@/lib/options';
 import { siteUrl } from '@/lib/siteUrl';
+import { allowDriveFiles } from '@/lib/driveReceipts';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 
@@ -130,6 +131,8 @@ export async function saveClassNote(target: NoteTarget, fields: NoteFields): Pro
       const [folder, info] = await Promise.all([found.folder(), fileInfo(driveFileId)]);
       if (info.trashed || !info.parents?.includes(folder.id)) throw new Error('uploaded file is not in the note\'s folder');
       uploaded = info;
+      // Checked: a teacher's login may now record this file (audit R1).
+      await allowDriveFiles([info.id]);
     } catch (e) {
       console.error('saveClassNote file check failed:', e);
       return { ok: false, error: 'The file could not be found in Google Drive. Try adding it again.' };

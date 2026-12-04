@@ -1,6 +1,7 @@
 // Messages between the office and students (Help/29-messages.md, migration 20261122000001_messages.sql).
 // Shared by the staff pages (/messages) and the student page (/me/messages). No database calls here.
-import { clock12, ukTime24 } from './format.ts';
+import { clock12 } from './format.ts';
+import { ukTime24 } from './ukTime.ts';
 
 export const MESSAGE_MAX = 2000;
 

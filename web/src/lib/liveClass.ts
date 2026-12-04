@@ -3,7 +3,7 @@
 // (liveClass.test.ts, npm test). All times are UK times.
 
 import type { ClassWindow } from './classLink';
-import { clock12 } from './format.ts';
+import { ukMoment, ukNow } from './ukTime.ts';
 
 // One person who has been in a Meet call (see lib/google/meet.ts). leftAt null: in the call now.
 // participantId: Meet's id for this person in this one call ("conferenceRecords/…/participants/…"), the only id a
@@ -83,25 +83,6 @@ export function buildLive(expected: Expected[], inCall: InCall[] | null, links: 
   return { people, guests, inMeet: people.filter((p) => p.state === 'in_meet').length };
 }
 
-// Now in UK time: date "2026-11-16", ISO weekday (1 = Monday) and minutes since midnight.
-export function ukNow(now = new Date()) {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).formatToParts(now).map((p) => [p.type, p.value]));
-  return {
-    date: `${parts.year}-${parts.month}-${parts.day}`,
-    weekday: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(parts.weekday) + 1,
-    minute: Number(parts.hour) * 60 + Number(parts.minute),
-  };
-}
-
-// A moment as UK "2026-11-16 16:02" (for comparing), and as "4:02 PM" (for showing).
-export const ukStamp = (iso: string) => {
-  const n = ukNow(new Date(iso));
-  return `${n.date} ${String(Math.floor(n.minute / 60)).padStart(2, '0')}:${String(n.minute % 60).padStart(2, '0')}`;
-};
-export const ukClock = (iso: string | null | undefined) => (iso ? clock12(ukStamp(iso).slice(11)) : ''); // "4:02 PM", for showing
-
 const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 
 // Where a class at `time` today is: "soon" (check-in open, not started), "live", "done" or "later".
@@ -114,19 +95,6 @@ export function classState(time: string, window: ClassWindow, nowMinute: number)
   return { state: state as 'later' | 'soon' | 'live' | 'done', minutesIn };
 }
 
-// A UK date and time ("2026-11-16", "16:00") as a moment, in summer (BST) and winter (GMT) alike.
-export function ukMoment(date: string, time: string) {
-  const [y, m, d] = date.split('-').map(Number);
-  const guess = Date.UTC(y, m - 1, d, Number(time.slice(0, 2)), Number(time.slice(3, 5)));
-  // How far UK time is ahead of UTC at a moment, in minutes (0 or 60).
-  const ahead = (at: number) => {
-    const n = ukNow(new Date(at));
-    const [ny, nm, nd] = n.date.split('-').map(Number);
-    return (Date.UTC(ny, nm - 1, nd, Math.floor(n.minute / 60), n.minute % 60) - Math.floor(at / 60_000) * 60_000) / 60_000;
-  };
-  const first = guess - ahead(guess) * 60_000;
-  return new Date(guess - ahead(first) * 60_000);
-}
 
 // When check-in opens and closes for a weekly class on `date` at `time` (UK): from before_minutes before the start
 // to after_minutes after it. Meet calls going on at any point in that time belong to this class.

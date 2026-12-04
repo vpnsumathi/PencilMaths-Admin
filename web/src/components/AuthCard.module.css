@@ -72,3 +72,4 @@
 
 .foot { margin: 24px 0 0; text-align: center; font-size: 13px; color: var(--subtle); }
 .foot a { color: var(--muted); }
+.linkButton { border: 0; background: none; padding: 0; font: inherit; color: var(--muted); text-decoration: underline; cursor: pointer; }

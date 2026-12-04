@@ -2,8 +2,9 @@ import Link from 'next/link';
 import ui from '@/components/ui.module.css';
 import { attendanceHref, markLetter, readFilters, setByText, type StudentAttendance } from '@/lib/attendanceReport';
 import { markLabel } from '@/lib/classLink';
-import { formatClock, formatDate } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import styles from './attendanceCard.module.css';
+import { ukClock } from '@/lib/ukTime';
 
 // The periods the card can show. 12 weeks is the default (the same as the family sees in the student login).
 export const CARD_PERIODS = { '4w': '4 weeks', '12w': '12 weeks', term: 'This term', all: 'All' } as const;
@@ -106,7 +107,7 @@ export function AttendanceCard({ studentId, period, data, notReady, note }: Prop
                           const tip = [
                             `${weekday(m.class_date)} ${formatDate(m.class_date)}`,
                             markLabel(m.status, m.source),
-                            m.joined_at ? `checked in ${formatClock(m.joined_at)}` : '',
+                            m.joined_at ? `checked in ${ukClock(m.joined_at)}` : '',
                             setByText(m.source, m.by),
                             m.corrected ? `corrected${m.reason ? `: "${m.reason}"` : ''}` : '',
                           ].filter(Boolean).join(' · ');
@@ -145,7 +146,7 @@ export function AttendanceCard({ studentId, period, data, notReady, note }: Prop
         <span className={ui.muted}>
           {data.last
             ? <>Last class: {weekday(data.last.class_date)} {formatDate(data.last.class_date)}, {data.last.subject} · {markLabel(data.last.status, data.last.source)}
-                {data.last.joined_at ? ` ${formatClock(data.last.joined_at)}` : ''}</>
+                {data.last.joined_at ? ` ${ukClock(data.last.joined_at)}` : ''}</>
             : 'No classes yet.'}
         </span>
         {data.total > 0 && <Link href={all} className={styles.more}>See all {data.total} {data.total === 1 ? 'class' : 'classes'} in Attendance →</Link>}

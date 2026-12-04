@@ -3,16 +3,16 @@ import { Section } from '@/components/Section';
 import ui from '@/components/ui.module.css';
 import { getViewer } from '@/lib/auth';
 import { ATTENDANCE_LABEL, markLabel, shiftTime, type ClassWindow } from '@/lib/classLink';
-import { formatClock, formatDate, formatDay, formatTime } from '@/lib/format';
+import { formatDate, formatDay, formatTime } from '@/lib/format';
 import { classTimes } from '@/lib/liveClass';
 import { syncClass } from '@/lib/meetCheck';
-import { todayInUk } from '@/lib/options';
 import { createClient } from '@/lib/supabase/server';
 import styles from './attendance.module.css';
 import { saveRegister } from './classActions';
 import { correctTeacherAttendanceAction, refreshMeetCheckAction } from './meetActions';
 import { MeetCheckBox, type MeetCheck, type TeacherRecord } from './MeetCheckBox';
 import { RegisterButton } from './RegisterButton';
+import { ukClock, ukDate } from '@/lib/ukTime';
 
 // What batch_register() returns (supabase/migrations/20261111000001_class_link_attendance.sql).
 type Entry = {
@@ -33,8 +33,8 @@ type Register = {
 // How an entry got its status, in words, for the middle column. meetAt: when Google Meet first saw them in the
 // class's call (guide 21, section 15). meetSees: Meet saw this class's call, so a press alone is not enough.
 function how(s: Entry, meetAt: string | null, meetSees: boolean) {
-  const pressed = s.joined_at ? `pressed Join class at ${formatClock(s.joined_at)}` : '';
-  const inMeet = meetAt ? `in the Meet call from ${formatClock(meetAt)}` : '';
+  const pressed = s.joined_at ? `pressed Join class at ${ukClock(s.joined_at)}` : '';
+  const inMeet = meetAt ? `in the Meet call from ${ukClock(meetAt)}` : '';
   const gone = s.in_batch ? '' : ' · no longer in this batch';
   if (!s.status) return `Not marked yet${gone}`;
   if (s.source === 'auto') {
@@ -52,7 +52,7 @@ function how(s: Entry, meetAt: string | null, meetSees: boolean) {
 // Students who haven't checked in have nothing ticked, so saving one change during class leaves them open to check
 // in later. "Save and mark the rest absent" confirms them as absent in the same save.
 export async function AttendanceSection({ batchId, classDate }: { batchId: string; classDate?: string }) {
-  const today = todayInUk();
+  const today = ukDate();
   // Only a real date that isn't in the future; anything else shows today.
   const date = classDate && /^\d{4}-\d{2}-\d{2}$/.test(classDate) && classDate <= today ? classDate : today;
   const supabase = await createClient();
@@ -170,7 +170,7 @@ export async function AttendanceSection({ batchId, classDate }: { batchId: strin
                         <ul>
                           {s.history!.map((h, i) => (
                             <li key={i}>
-                              {formatDay(h.at)} {formatClock(h.at)} · {h.by ?? 'Staff'}:{' '}
+                              {formatDay(h.at)} {ukClock(h.at)} · {h.by ?? 'Staff'}:{' '}
                               {h.from ? `${markLabel(h.from, h.from_source)} → ` : ''}{ATTENDANCE_LABEL[h.to] ?? h.to}
                               {h.reason ? ` · "${h.reason}"` : ''}
                             </li>

@@ -6,12 +6,12 @@ import {
   type Attention, type CorrectionRow, type Filters, type Grid, type ListRow, type MeetAttention, type Summary, type TeacherList,
 } from '@/lib/attendanceReport';
 import { ATTENDANCE_LABEL, markLabel } from '@/lib/classLink';
-import { formatClock, formatDate, formatDay, formatTime } from '@/lib/format';
+import { formatDate, formatDay, formatTime } from '@/lib/format';
 import { isTeacher } from '@/lib/auth';
-import { checkAfterPage } from '@/lib/meetCheck';
 import { createClient } from '@/lib/supabase/server';
 import { TEACHER_STATUS, TEACHER_TONE, teacherLine } from '../batches/MeetCheckBox';
 import styles from './attendance.module.css';
+import { ukClock } from '@/lib/ukTime';
 
 export const metadata = { title: 'Attendance' };
 
@@ -51,8 +51,6 @@ export default async function AttendancePage({ searchParams }: Props) {
             ? supabase.rpc('teacher_attendance_list', { p_from: f.from, p_to: f.to, p_teacher: f.teacher, p_limit: PAGE_SIZE, p_offset: (f.page - 1) * PAGE_SIZE })
             : Promise.resolve({ data: null, error: null }),
   ]);
-  // Once the page is sent: check a few finished classes with Google Meet that nobody looked at (guide 21, section 15).
-  checkAfterPage();
   // Classes Google Meet didn't confirm, for Needs attention (empty until 20261119000002_meet_check_in.sql has run).
   if (meetRes.error && meetRes.error.code !== 'PGRST202') console.error('Attendance page, Meet checks:', meetRes.error.message);
   const meetIssues = ((meetRes.data ?? []) as MeetAttention[])
@@ -270,7 +268,7 @@ function GridView({ f, grid }: { f: Filters; grid: Grid | null }) {
                     const tip = [
                       `${weekdayShort(d.class_date)} ${formatDate(d.class_date)}`,
                       markLabel(m.status, m.source),
-                      m.joined_at ? `checked in ${formatClock(m.joined_at)}` : '',
+                      m.joined_at ? `checked in ${ukClock(m.joined_at)}` : '',
                       setByText(m.source, m.by),
                       m.corrected ? `corrected${m.reason ? `: "${m.reason}"` : ''}` : '',
                     ].filter(Boolean).join(' · ');
@@ -352,10 +350,10 @@ function ListView({ f, data, meetJoins }: { f: Filters; data: { total: number; r
                 <td><Link href={`/students/${r.student_id}`} className={ui.link}>{r.first_name} {r.last_name}</Link></td>
                 <td>
                   <span className={`${styles.pill} ${styles[`pill${markLetter(r)}`]}`}>{markLabel(r.status, r.source, r.source === 'link' ? Boolean(inMeet) : undefined)}</span>
-                  {inMeet && <div className={ui.muted} style={{ fontSize: 12 }}>in Meet from {formatClock(inMeet)}</div>}
+                  {inMeet && <div className={ui.muted} style={{ fontSize: 12 }}>in Meet from {ukClock(inMeet)}</div>}
                 </td>
                 <td>{setByText(r.source, r.set_by)}</td>
-                <td>{r.joined_at ? formatClock(r.joined_at) : '—'}</td>
+                <td>{r.joined_at ? ukClock(r.joined_at) : '—'}</td>
                 <td className={styles.wrapCell}>
                   {r.last_change ? (
                     <span className={styles.change}>
@@ -387,7 +385,7 @@ function CorrectionsView({ f, data }: { f: Filters; data: { total: number; rows:
           <tbody>
             {data.rows.map((r, i) => (
               <tr key={`${r.changed_at}-${i}`}>
-                <td>{formatDay(r.changed_at)} {formatClock(r.changed_at)}</td>
+                <td>{formatDay(r.changed_at)} {ukClock(r.changed_at)}</td>
                 <td><Link href={`/batches/${r.batch_id}?class_date=${r.class_date}#attendance`} className={ui.link}>{weekdayShort(r.class_date)} {formatDate(r.class_date)}</Link></td>
                 <td>{r.batch_code}</td>
                 <td><Link href={`/students/${r.student_id}`} className={ui.link}>{r.first_name} {r.last_name}</Link></td>
@@ -430,7 +428,7 @@ function TeachersView({ f, data, teacher }: { f: Filters; data: TeacherList | nu
               const href = r.extra ? `/extra-classes/${r.extra_class_id}` : `/batches/${r.batch_id}?class_date=${r.date}#attendance`;
               return (
                 <tr key={r.id}>
-                  <td><Link href={href} className={ui.link}>{weekdayShort(r.date)} {formatDate(r.date)} {formatClock(r.starts_at)}</Link> · {r.class_code}{r.extra ? ' (extra)' : ''}</td>
+                  <td><Link href={href} className={ui.link}>{weekdayShort(r.date)} {formatDate(r.date)} {ukClock(r.starts_at)}</Link> · {r.class_code}{r.extra ? ' (extra)' : ''}</td>
                   <td>{r.teacher}</td>
                   <td><StatusBadge status={TEACHER_TONE[r.status] ?? 'closed'} label={TEACHER_STATUS[r.status] ?? r.status} /></td>
                   <td className={styles.wrapCell}>{teacherLine(r)}{r.source === 'staff' && r.corrected_by ? ` · by ${r.corrected_by}` : ''}</td>
@@ -497,7 +495,7 @@ function AttentionView({ a, meet }: { a: Attention; meet: MeetAttention[] }) {
           <ul className={styles.items}>
             {meet.map((m) => (
               <li key={`${m.kind}-${m.batch_id ?? m.extra_class_id}-${m.class_date}`}>
-                <span><b>{m.code}</b>{m.kind === 'extra' ? ' (extra)' : ''} · {weekdayShort(m.class_date)} {formatDate(m.class_date)} {formatClock(m.starts_at)}</span>
+                <span><b>{m.code}</b>{m.kind === 'extra' ? ' (extra)' : ''} · {weekdayShort(m.class_date)} {formatDate(m.class_date)} {ukClock(m.starts_at)}</span>
                 <span className={ui.muted}>
                   {MEET_WHY[m.why]}
                   {m.why === 'error' && m.problem ? `: ${m.problem}` : ''}

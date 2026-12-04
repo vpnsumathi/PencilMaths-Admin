@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import ui from '@/components/ui.module.css';
-import { KIND_LABEL, rangeDates, ukClock, ukDate, ukDay, type ListResult, type ListRow } from '@/lib/extraClasses';
-import { todayInUk } from '@/lib/options';
+import { KIND_LABEL, rangeDates, ukDay, type ListResult, type ListRow } from '@/lib/extraClasses';
 import { createClient } from '@/lib/supabase/server';
 import { ExtraBadge, ExtraStatusPill } from '../extra-classes/bits';
 import x from '../extra-classes/extra.module.css';
 import styles from './schedule.module.css';
+import { ukClock, ukDate } from '@/lib/ukTime';
 
 // Extra classes on the Class Schedule page (guide 24): the ones on now (with check-ins; who is in the Meet call is
 // on the class's own page), and this week's, each with the Extra label. Not cancelled ones.
@@ -53,7 +53,7 @@ export function ExtraLive({ rows }: { rows: ListRow[] }) {
 
 // teacherView: a teacher's own page, so no Teacher column and no Create link (only the office creates extra classes).
 export function ExtraWeek({ rows, teacherView = false }: { rows: ListRow[]; teacherView?: boolean }) {
-  const today = todayInUk();
+  const today = ukDate();
   return (
     <section className={styles.block} aria-labelledby="extra-week-title">
       <h2 id="extra-week-title" className={styles.blockTitle}>Extra classes this week <ExtraBadge /></h2>

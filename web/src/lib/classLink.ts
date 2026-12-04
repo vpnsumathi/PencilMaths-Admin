@@ -1,7 +1,7 @@
 // The class link: the Google Classroom (or Google Meet) address a batch uses for its online class.
 // Used when staff save a link on the batch page and again just before a student is sent to it.
 // The database checks the same thing (batches_class_link_check), so a link that isn't Google's can never be stored.
-import { clock12 } from './format';
+import { clock12 } from './format.ts';
 
 
 const ALLOWED_HOSTS = ['classroom.google.com', 'meet.google.com'];

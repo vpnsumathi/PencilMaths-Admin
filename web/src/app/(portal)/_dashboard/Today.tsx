@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import { clock12 } from '@/lib/format';
-import { ukClock, ukMoment, ukNow } from '@/lib/liveClass';
 import { checkAfterPage, type ClassRef } from '@/lib/meetCheck';
 import { SCRIPT, type Loaded } from './load';
 import {
@@ -9,6 +8,7 @@ import {
 } from './model';
 import { NextClass } from './NextClass';
 import styles from '../dashboard.module.css';
+import { ukClock, ukMoment, ukNow } from '@/lib/ukTime';
 
 // The Today band (guide 28): today's timeline, Live now, Next up and Attendance not taken.
 // Only saved records: who is in each call comes from the Meet check-in (guide 21, section 15), never from Google
@@ -21,7 +21,6 @@ const REFRESH_MAX = 10;
 export async function Today({ data, teacher }: { data: Promise<Loaded<TodayData>>; teacher: boolean }) {
   const res = await data;
   if (!res.ok) {
-    checkAfterPage();
     return (
       <Band teacher={teacher}>
         <p className={styles.bandNote}>

@@ -10,9 +10,10 @@ import {
   formatTrackerDate, NOTE_LABEL, standingLabel, standingTone, summaryLine, termTabs, weekdayList, type LessonTrack,
 } from '@/lib/lessons/tracker';
 import { LESSON_STATUS, loadPlanWithDates } from '@/lib/lessons/trackerData';
-import { todayInUk, UUID, yearLabel } from '@/lib/options';
+import { UUID, yearLabel } from '@/lib/options';
 import { createClient } from '@/lib/supabase/server';
 import { SetLessonTracker } from '../../SetLessonTracker';
+import { ukDate } from '@/lib/ukTime';
 
 export const metadata = { title: 'Lesson plan with dates' };
 
@@ -40,7 +41,7 @@ export default async function LessonTrackerPage({ params, searchParams }: Props)
   ]);
   if (!batch) notFound();
   const isAdmin = viewer?.kind === 'staff' && viewer.role === 'admin';
-  const today = todayInUk();
+  const today = ukDate();
   const { ready, tracker, lessons, summary } = await loadPlanWithDates(supabase, batch, today);
   const subjectName = (batch.subjects as unknown as { name: string } | null)?.name ?? batch.subject_id;
   const active = lessons.filter((l) => l.active);

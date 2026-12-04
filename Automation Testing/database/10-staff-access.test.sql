@@ -11,10 +11,6 @@ select tests.eq((select count(*) from student_notes), 1::bigint, 'An admin sees 
 select tests.lives($$insert into staff (id, full_name, email, role) values
   ('a0000000-0000-0000-0000-000000000009', 'Sue Spare', 'spare@pm.test', 'operations')$$, 'An admin can add a staff member');
 select tests.lives($$update subjects set name = 'Mathematics' where id = 'maths'$$, 'An admin can rename a subject');
-select tests.lives($$select move_curriculum_topic((select id from curriculum_topics where subject_id = 'maths' and position = 2), 'up')$$,
-  'An admin can move a curriculum topic up');
-select tests.eq((select name from curriculum_topics where subject_id = 'maths' and position = 1), 'Negative numbers',
-  'Moving a topic up swaps it with the one above');
 select tests.eq(student_private('30000000-0000-0000-0000-000000000001')->>'date_of_birth', '2016-03-01',
   'Staff can read a student''s date of birth through student_private');
 select tests.ok(length(student_private('30000000-0000-0000-0000-000000000001')->>'handin_code') > 0,
@@ -41,8 +37,6 @@ with changed as (update subjects set name = 'Sums' where id = 'maths' returning 
 select tests.eq(count(*), 0::bigint, 'Office staff can''t rename a subject') from changed;
 select tests.throws($$insert into subjects (id, name, sort) values ('art', 'Art', 9)$$, 'row-level security',
   'Office staff can''t add a subject');
-select tests.throws($$select move_curriculum_topic((select id from curriculum_topics limit 1), 'up')$$, 'Not allowed',
-  'Office staff can''t reorder the curriculum');
 select tests.lives($$insert into enquiries (child_first_name, child_last_name, year_group, parent_name)
   values ('Zac', 'Zed', 3, 'Zoe Zed')$$, 'Office staff can add an enquiry');
 

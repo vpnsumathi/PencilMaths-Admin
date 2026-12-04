@@ -2,10 +2,11 @@ import 'server-only';
 import { isTeacher } from '@/lib/auth';
 import { fileInfo, findOrCreateFolder, trashFile } from '@/lib/google/drive';
 import { cleanName } from '@/lib/homework/handin';
-import { todayInUk } from '@/lib/options';
 import { ensureStudentDriveFolder } from '@/lib/students/driveFolder';
+import { allowDriveFiles } from '@/lib/driveReceipts';
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { createClient } from '@/lib/supabase/server';
+import { ukDate } from '../ukTime.ts';
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -32,9 +33,12 @@ export function correctionName(title: string, ext: string) {
 
 // Records an uploaded corrected sheet so the student sees it. One corrected sheet per student per homework:
 // a new one replaces the earlier one in the app. The earlier file stays in the student's Drive Homework folder.
+// Only call it with a file the server uploaded itself or checked with checkMarkedFile: for a teacher it writes
+// the receipt the database asks for (audit R1).
 export async function recordCorrection(
   supabase: Supabase, sheetId: string, studentId: string, uploaded: { id: string; webViewLink: string }, name: string,
 ) {
+  await allowDriveFiles([uploaded.id], studentId);
   const { data: added, error } = await supabase.from('file_links').insert({
     owner_type: 'homework_correction', owner_id: sheetId, student_id: studentId, provider: 'google_drive',
     external_id: uploaded.id, url: uploaded.webViewLink, label: name,
@@ -72,7 +76,7 @@ export async function sendMarkedSheet(
 
   if (mark !== null) {
     const { error } = await supabase.from('homework_results').upsert(
-      { sheet_id: sheetId, student_id: studentId, status: 'marked', mark, marked_on: todayInUk() },
+      { sheet_id: sheetId, student_id: studentId, status: 'marked', mark, marked_on: ukDate() },
       { onConflict: 'sheet_id,student_id' },
     );
     if (error) {

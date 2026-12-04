@@ -4,14 +4,13 @@ import ui from '@/components/ui.module.css';
 import { formatDate } from '@/lib/format';
 import { getViewer } from '@/lib/auth';
 import {
-  ASKED_BY, attentionCount, byText, EVENT_LABEL, eventText, extraHref, historyArgs, KIND_LABEL, listArgs, NOT_READY, RANGES,
-  readFilters, shortWhen, STATUS_LABEL, TABS, ukClock, ukDay,
-  type Attention, type ExtraKind, type ExtraStatus, type Filters, type HistoryResult, type ListResult, type Summary,
+  ASKED_BY, attentionCount, byText, EVENT_LABEL, eventText, extraHref, historyArgs, KIND_LABEL, listArgs, NOT_READY, RANGES, readFilters, shortWhen, STATUS_LABEL, TABS, ukDay, type Attention, type ExtraKind, type ExtraStatus, type Filters, type HistoryResult, type ListResult, type Summary,
 } from '@/lib/extraClasses';
 import { createClient } from '@/lib/supabase/server';
 import att from '../attendance/attendance.module.css';
 import { ExtraStatusPill, Result } from './bits';
 import styles from './extra.module.css';
+import { ukClock } from '@/lib/ukTime';
 
 export const metadata = { title: 'Extra classes' };
 

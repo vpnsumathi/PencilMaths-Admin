@@ -2,6 +2,7 @@
 
 > Families hand in homework from a private link shared in WhatsApp; files go straight into the student's Google Drive folder.
 > Builds on `07-gdrive-student-folders.md`. Marking is in `09-homework-marking.md`.
+> Since 14 Nov 2026 the screens say **Submit** (not "Hand in") and the page title is "Submit homework"; the code names (`handin_*`, `HandInForm`) and the `/h/<code>` address are unchanged. Statuses: guide 09, section 2.
 
 | | |
 |---|---|
@@ -29,9 +30,9 @@
 
 ```
 Staff: student page → "Copy link" / "Send on WhatsApp"  ──►  family's WhatsApp group
-Family: tap link → /h/<code> → "To hand in" list → 📷 photo / PDF / Word → Hand in
+Family: tap link → /h/<code> → "Assigned" list → 📷 photo / PDF / Word → Submit
 App:   check code + homework → upload to Drive Homework folder → file_links row → homework "received"
-Then:  batch page shows "To mark"; dashboard "to mark" count goes up; family sees "Handed in · N files"
+Then:  batch page shows "Submitted"; dashboard "to mark" count goes up; family sees "Submitted · N files"
 ```
 
 ---
@@ -44,7 +45,7 @@ Then:  batch page shows "To mark"; dashboard "to mark" count goes up; family see
 | **Three database functions** (`security definer`) | Families aren't signed in, so normal security rules show them nothing. These functions run with full rights but only for the student whose code is given |
 | **Photos shrunk on the phone, one file per request** | Vercel accepts at most ~4.5 MB per request; phone photos are 3–6 MB. Shrinking to ≤2000 px JPEG gives ~300–800 KB |
 | **Upload to Drive** | Files sit in the student's own folder, where staff already work |
-| **"Hand in" always clickable** | With no file chosen it opens the camera / file picker, so families never face a dead button |
+| **"Submit" always clickable** | With no file chosen it opens the camera / file picker, so families never face a dead button |
 
 ---
 
@@ -89,11 +90,11 @@ One **multipart** request with two parts, the file's details (name, folder) and 
 
 ### 4.4 `HandInForm.tsx` (on the phone)
 - `shrink()` redraws a photo on a smaller canvas as JPEG; PDFs and Word files go unchanged.
-- `send()` calls `handInFile` once per file ("Sending 2 of 3…"), stops at the first error, then `router.refresh()` moves the homework to "Handed in".
-- The **Hand in** button opens the picker (`picker.current.click()`) if nothing is chosen; it's only disabled while sending.
+- `send()` calls `handInFile` once per file ("Sending 2 of 3…"), stops at the first error, then `router.refresh()` moves the homework to "Submitted".
+- The **Submit** button opens the picker (`picker.current.click()`) if nothing is chosen; it's only disabled while sending.
 
 ### 4.5 `page.tsx` (the family's page)
-One call to `handin_page`; **To hand in** (pending) and **Handed in** (received / marked with the mark / excused). Received homework can take more pages. Only the first name is shown.
+One call to `handin_page`; **Assigned** (pending) and **Submitted** (received / corrected with the mark / excused). Received homework can take more pages. Only the first name is shown.
 
 ### 4.6 Staff side
 - `HandInLink.tsx`: **Copy link**, **Send on WhatsApp** (`wa.me/?text=` with the message ready; you pick the group), **Reset link** (asks first).
@@ -120,10 +121,10 @@ One call to `handin_page`; **To hand in** (pending) and **Handed in** (received 
 | Do this | Expected |
 |---|---|
 | SQL: `select first_name, handin_code from students limit 3;` | Everyone has a code |
-| Student page (with a Drive folder) | **WhatsApp hand-in link** card |
+| Student page (with a Drive folder) | **WhatsApp homework link** card |
 | Copy link → private window | "Hi Name 👋" and their homework |
 | Hover the buttons | Hand cursor; blue hover |
-| Hand in a photo and a Word file | "✅ Received", then **Handed in · 2 files** |
+| Submit a photo and a Word file | "✅ Submitted", then **Submitted · 2 files** |
 | Drive | Files in the student's `Homework` folder |
 | Change one character of the link | Not found |
 | **Reset link**, open the old one | Not found |
@@ -138,7 +139,7 @@ No homework listed? Homework only shows from the student's **current batch** —
 |---|---|---|
 | Every link gives error 500 | `HandInForm.tsx` missing | Create it (fixed 11 Oct) |
 | Buttons look plain; arrow cursor; "Hand in" greyed | `handin.module.css` empty / button disabled until a file was chosen | Styles filled in; button now always active (fixed 11 Oct) |
-| "Nothing to hand in" | No homework in the student's current batch, or student has no batch | Set homework on the batch page; give the student a batch |
+| "Nothing to submit" | No homework in the student's current batch, or student has no batch | Set homework on the batch page; give the student a batch |
 | "Your homework folder is not ready yet" | Student has no Drive folder | Student page → **Create Drive folder** |
 | "Only photos… PDF and Word files" | Other file type | Convert to PDF |
 | "…is too big (4 MB max)" | Large PDF/Word | Save smaller, or photograph the pages |

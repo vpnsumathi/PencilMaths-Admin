@@ -6,11 +6,11 @@ import ui from '@/components/ui.module.css';
 import { whatsappNumber } from '@/app/(portal)/_dashboard/homework';
 import { getViewer } from '@/lib/auth';
 import {
-  ASKED_BY, byText, EVENT_LABEL, eventText, KIND_LABEL, NOT_READY, shortWhen, ukClock, ukDay, whatsappText, whenText, type Detail,
+  ASKED_BY, byText, EVENT_LABEL, eventText, KIND_LABEL, NOT_READY, shortWhen, ukDay, whatsappText, whenText, type Detail,
 } from '@/lib/extraClasses';
 import { loadExtraLive, type ExtraLive } from '@/lib/extraMeet';
 import { formatDate } from '@/lib/format';
-import { ukClock as clock, type LivePerson } from '@/lib/liveClass';
+import { type LivePerson } from '@/lib/liveClass';
 import { UUID } from '@/lib/options';
 import { createClient } from '@/lib/supabase/server';
 import { syncClass } from '@/lib/meetCheck';
@@ -19,6 +19,7 @@ import { MeetCheckBox, type MeetCheck, type TeacherRecord } from '../../batches/
 import { cancelExtraClass, extraMeetRoomAction, refreshExtraMeetCheckAction, restoreExtraClass, saveExtraRegister } from '../actions';
 import { ExtraStatusPill, Result } from '../bits';
 import styles from '../extra.module.css';
+import { ukClock } from '@/lib/ukTime';
 
 export const metadata = { title: 'Extra class' };
 
@@ -332,8 +333,8 @@ function Register({ c, staff, meetAt }: { c: Detail; staff: boolean; meetAt: Map
 
 function personLine(p: LivePerson) {
   switch (p.state) {
-    case 'in_meet': return { text: `In Meet since ${clock(p.joinedAt)}`, tone: styles.inMeet };
-    case 'left': return { text: `Joined, then left (${clock(p.joinedAt)}–${clock(p.leftAt)})`, tone: styles.leftCall };
+    case 'in_meet': return { text: `In Meet since ${ukClock(p.joinedAt)}`, tone: styles.inMeet };
+    case 'left': return { text: `Joined, then left (${ukClock(p.joinedAt)}–${ukClock(p.leftAt)})`, tone: styles.leftCall };
     case 'not_detected': return { text: 'No join detected', tone: styles.notSeen };
     default: return { text: 'Meet not available', tone: styles.notSeen };
   }
@@ -354,7 +355,7 @@ function LivePanel({ live }: { live: ExtraLive }) {
           return (
             <li key={p.id}>
               <span><b>{p.name}</b>{p.kind === 'teacher' ? <span className={styles.sub}> · teacher</span> : null}</span>
-              <span className={line.tone}>{line.text}{p.clickedAt ? ` · pressed Join class ${clock(p.clickedAt)}` : ''}</span>
+              <span className={line.tone}>{line.text}{p.clickedAt ? ` · pressed Join class ${ukClock(p.clickedAt)}` : ''}</span>
             </li>
           );
         })}

@@ -24,7 +24,7 @@ export default async function NewBatchPage({ searchParams }: Props) {
       <div className={ui.header}>
         <div>
           <h1 className={ui.title}>New batch</h1>
-          <p className={ui.subtitle}>The subject&apos;s curriculum is copied in as this batch&apos;s lesson plan.</p>
+          <p className={ui.subtitle}>Its lesson plan comes from the Lesson library for its subject and year.</p>
         </div>
       </div>
       <Alerts problem={problem} />

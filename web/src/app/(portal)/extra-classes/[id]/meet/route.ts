@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getViewer } from '@/lib/auth';
-import { ukClock } from '@/lib/extraClasses';
 import { extraMeetLink } from '@/lib/extraMeet';
 import { meetProblem } from '@/lib/google/meet';
 import { UUID } from '@/lib/options';
 import { createClient } from '@/lib/supabase/server';
+import { ukClock } from '@/lib/ukTime';
 
 // Join class for staff and the class's teacher: opens the extra class's Google Meet room (made now if it has
 // none yet: the one change this GET can make, and only to the class's own room). The database decides who may see

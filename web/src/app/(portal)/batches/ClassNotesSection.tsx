@@ -22,21 +22,18 @@ export async function ClassNotesSection({ batch, usesLibrary, students }: {
   batch: { id: string; subject_id: string; year_group: number }; usesLibrary: boolean; students: NoteStudent[];
 }) {
   const supabase = await createClient();
-  const [{ data, error }, { data: lessons }, { data: topics }] = await Promise.all([
+  const [{ data, error }, { data: lessons }] = await Promise.all([
     supabase
       .from('class_notes')
       .select('id, title, body, provider, url, file_name, created_by_name, created_at, audience, batch_topics(name), lessons(code, name), class_note_students(students(first_name, last_name))')
       .eq('batch_id', batch.id)
       .order('created_at', { ascending: false }),
-    // The topics to choose from: the Lesson library's lessons (grouped by term and module), or the batch's
-    // curriculum topics for subjects not in the Lesson library.
+    // The lessons to choose from: the Lesson library's lessons, grouped by term and module. (Curriculum topics were
+    // retired on 23 Nov 2026, guide 32 R14; older notes still show the topic they were added for.)
     usesLibrary
       ? supabase.from('lessons').select('id, term, module, code, name').eq('subject_id', batch.subject_id).eq('year_group', batch.year_group)
           .order('term').order('position')
       : Promise.resolve({ data: [] as { id: string; term: number; module: string; code: string; name: string }[] }),
-    usesLibrary
-      ? Promise.resolve({ data: [] as { id: string; position: number; name: string }[] })
-      : supabase.from('batch_topics').select('id, position, name').eq('batch_id', batch.id).order('position'),
   ]);
 
   if (error) {
@@ -57,8 +54,6 @@ export async function ClassNotesSection({ batch, usesLibrary, students }: {
       if (!group) groups.push(group = { label, options: [] });
       group.options.push({ value: `lesson:${l.id}`, label: `${l.code} ${l.name}` });
     }
-  } else if ((topics ?? []).length > 0) {
-    groups.push({ label: 'Lesson plan', options: (topics ?? []).map((t) => ({ value: `topic:${t.id}`, label: `${t.position}. ${t.name}` })) });
   }
 
   return (

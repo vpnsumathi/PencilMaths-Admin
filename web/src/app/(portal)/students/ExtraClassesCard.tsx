@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import ui from '@/components/ui.module.css';
 import { termStart } from '@/lib/attendanceReport';
-import { KIND_LABEL, NOT_READY, shortWhen, ukClock, ukDate, type ListResult } from '@/lib/extraClasses';
-import { todayInUk } from '@/lib/options';
+import { KIND_LABEL, NOT_READY, shortWhen, type ListResult } from '@/lib/extraClasses';
 import { createClient } from '@/lib/supabase/server';
 import { ExtraStatusPill, Result } from '../extra-classes/bits';
 import styles from '../extra-classes/extra.module.css';
+import { ukClock, ukDate } from '@/lib/ukTime';
 
 // The student page's Extra classes card (guide 24), under the Attendance card. It stays the same size however many
 // there are: the next 3, the last 5 taken with this student's result, and this term's counts. Staff can book from
@@ -39,7 +39,7 @@ export async function ExtraClassesCard({ studentId, staff }: { studentId: string
   const mine = (r: ListResult['rows'][number]) => r.students.find((s) => s.id === studentId);
   const upcoming = list.rows.filter((r) => r.status === 'upcoming' || r.status === 'live').slice(0, 3);
   const taken = list.rows.filter((r) => r.status !== 'cancelled' && new Date(r.ends_at).getTime() < now).slice(0, 5);
-  const term = termStart(todayInUk());
+  const term = termStart(ukDate());
   const inTerm = list.rows.filter((r) => ukDate(r.starts_at) >= term);
   const termTaken = inTerm.filter((r) => r.status !== 'cancelled' && new Date(r.ends_at).getTime() < now);
   const termAbsent = termTaken.filter((r) => mine(r)?.mark === 'absent').length;

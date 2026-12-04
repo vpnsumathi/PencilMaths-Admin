@@ -4,10 +4,11 @@ import ui from '@/components/ui.module.css';
 import { requireStaff } from '@/lib/auth';
 import { NOT_READY, whenText, type Detail } from '@/lib/extraClasses';
 import { redirectWith } from '@/lib/form';
-import { todayInUk, UUID } from '@/lib/options';
+import { UUID } from '@/lib/options';
 import { createClient } from '@/lib/supabase/server';
 import { ExtraClassForm } from '../../ExtraClassForm';
 import { loadFormOptions } from '../../formOptions';
+import { ukDate } from '@/lib/ukTime';
 
 export const metadata = { title: 'Change extra class' };
 
@@ -41,7 +42,7 @@ export default async function EditExtraClassPage({ params }: { params: Promise<{
         </div>
       </div>
       <ExtraClassForm
-        mode="edit" students={students} subjects={opts.subjects} teachers={opts.teachers} today={todayInUk()} backHref={`/extra-classes/${id}`}
+        mode="edit" students={students} subjects={opts.subjects} teachers={opts.teachers} today={ukDate()} backHref={`/extra-classes/${id}`}
         locked={new Date(c.starts_at).getTime() <= Date.now()}
         initial={{
           id: c.id, version: c.version, subject_id: c.subject_id, teacher_id: c.teacher_id, class_date: c.class_date,

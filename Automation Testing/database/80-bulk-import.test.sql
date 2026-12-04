@@ -25,8 +25,8 @@ select tests.eq((select count(*) from enrolments e join batches b on b.id = e.ba
   2::bigint, 'The new batch has its students');
 select tests.eq((select to_char(s.start_time, 'HH24:MI') from batch_slots s join batches b on b.id = s.batch_id where b.name = 'Batch 1' and b.year_group = 4),
   '10:00', 'The new batch has its class time');
-select tests.eq((select count(*) from batch_topics t join batches b on b.id = t.batch_id where b.name = 'Batch 1' and b.year_group = 4)
-                > 0, true, 'The new batch gets its lesson plan');
+select tests.eq((select count(*) from batch_topics t join batches b on b.id = t.batch_id where b.name = 'Batch 1' and b.year_group = 4),
+                0::bigint, 'The new batch gets no curriculum topics (its plan is the Lesson library, guide 32 R14)');
 
 select bulk_import(:'rows'::jsonb, false) as again \gset
 select tests.eq((select count(*) from students), 6::bigint, 'Importing the same file again adds no students');

@@ -1,4 +1,4 @@
--- Homework: Set homework, Mark completed (curriculum topics and Lesson library lessons), marking, and deleting.
+-- Homework: Set homework, Mark completed (Lesson library lessons), marking, and deleting.
 -- Fixtures: TB-1 has Sam and Kim; TB-2 has Lee. Lesson L1 (Maths Y5) has Hw-1 and Hw-2 with worksheets,
 -- and Hw-3 with no worksheet yet.
 
@@ -25,22 +25,6 @@ select tests.eq((select count(*) from homework_sheets where title in ('  ', 'Zer
 update enrolments set batch_id = '40000000-0000-0000-0000-000000000001' where student_id = '30000000-0000-0000-0000-000000000004';
 select tests.eq((select count(*) from homework_results where sheet_id = (:'hw'::jsonb->>'sheet_id')::uuid), 2::bigint,
   'A student who joins later doesn''t get homework set before they joined');
-
--- Mark completed: curriculum topic.
-select id as topic1 from batch_topics where batch_id = '40000000-0000-0000-0000-000000000001' order by position limit 1 \gset
-select tests.eq((complete_topic('40000000-0000-0000-0000-000000000001', :'topic1', '{"title": "Place value and rounding", "max_mark": 10}')->>'students')::int, 3,
-  'Completing a topic sends its homework to every student in the batch');
-select tests.eq((select status::text from batch_topics where id = :'topic1'), 'complete', 'Completing a topic marks it complete');
-select tests.eq((select completed_on from batch_topics where id = :'topic1'), (now() at time zone 'Europe/London')::date,
-  'Completing a topic records today''s date');
-select tests.throws(format('select complete_topic(%L, %L, %L)', '40000000-0000-0000-0000-000000000001', :'topic1', '{}'),
-  'already completed', 'A completed topic can''t be completed twice');
-update batch_topics set status = 'in_progress' where id = :'topic1';
-select tests.ok((complete_topic('40000000-0000-0000-0000-000000000001', :'topic1', '{}')->>'already_sent') is not null,
-  'Completing a topic again after undoing it says its homework was already sent');
-select tests.eq((select count(*) from homework_sheets where topic_id = :'topic1'), 1::bigint, '... and doesn''t send its homework a second time');
-select tests.throws($$select complete_topic('40000000-0000-0000-0000-000000000002', (select id from batch_topics where batch_id = '40000000-0000-0000-0000-000000000001' limit 1), '{}')$$,
-  'Topic not found', 'A topic can''t be completed from another batch');
 
 -- Mark completed: Lesson library lesson, with a separate maximum mark for each homework.
 select tests.eq(complete_lesson('40000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001',
@@ -87,7 +71,7 @@ select tests.eq((select to_mark from batch_list where code = 'TB-1'), 0::bigint,
 
 -- Deleting homework removes its results and markings too.
 insert into homework_markups (sheet_id, student_id, source_file_id, data)
-values ('70000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', '80000000-0000-0000-0000-000000000001', '{}');
+values ('70000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', '80000000-0000-0000-0000-000000000001', '{"v":1,"marks":[]}');
 delete from homework_sheets where id = '70000000-0000-0000-0000-000000000001';
 select tests.eq((select count(*) from homework_results where sheet_id = '70000000-0000-0000-0000-000000000001'), 0::bigint,
   'Deleting homework removes its results');

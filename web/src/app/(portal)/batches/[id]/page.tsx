@@ -11,19 +11,19 @@ import ui from '@/components/ui.module.css';
 import { isTeacher } from '@/lib/auth';
 import { CLASS_WINDOW, cleanClassLink, currentClass } from '@/lib/classLink';
 import { formatDate, formatTime } from '@/lib/format';
-import { STUDENT_STATUSES, todayInUk, UUID, WEEKDAYS, yearLabel } from '@/lib/options';
+import { STUDENT_STATUSES, UUID, WEEKDAYS, yearLabel } from '@/lib/options';
 import { createClient } from '@/lib/supabase/server';
-import { setBatchClosed, setTopicStatus } from '../actions';
+import { setBatchClosed } from '../actions';
 import { AttendanceSection } from '../AttendanceSection';
 import { BatchForm } from '../BatchForm';
 import type { ClassroomRow } from '@/lib/classroomSetup';
 import type { MeetRoom } from '@/lib/meetRoom';
 import { ClassLinkSection, type ClassLink } from '../ClassLinkSection';
 import { ClassNotesSection } from '../ClassNotesSection';
-import { CompleteTopic } from '../CompleteTopic';
 import { GivePastHomework, type PastHomework } from '../GivePastHomework';
 import { HomeworkSection } from '../HomeworkSection';
 import { LessonPlanner } from '../LessonPlanner';
+import { ukDate } from '@/lib/ukTime';
 
 export const metadata = { title: 'Batch' };
 
@@ -31,8 +31,6 @@ type Props = {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ ok?: string; error?: string; term?: string; module?: string; class_date?: string }>;
 };
-
-const TOPIC_STATUS: Record<string, string> = { not_started: 'Not started', in_progress: 'In progress', complete: 'Completed' };
 
 export default async function BatchPage({ params, searchParams }: Props) {
   const { id } = await params;
@@ -49,7 +47,7 @@ export default async function BatchPage({ params, searchParams }: Props) {
     .eq('id', id)
     .maybeSingle())();
   const [
-    teacher, { data: batch }, libraryLessons, { data: slots }, { data: members }, { data: topics }, { data: subjects },
+    teacher, { data: batch }, libraryLessons, { data: slots }, { data: members }, { data: subjects },
     teachers, { data: allHomework }, { data: classLinkRow }, { data: classroomRow, error: classroomError },
     { data: meetRow, error: meetError },
   ] =
@@ -72,16 +70,14 @@ export default async function BatchPage({ params, searchParams }: Props) {
         .select('id, students(id, code, first_name, last_name, year_group, status)')
         .eq('batch_id', id)
         .is('ended_on', null),
-      supabase.from('batch_topics').select('id, position, name, status, completed_on').eq('batch_id', id).order('position'),
       supabase.from('subjects').select('id, name').order('sort'),
       // Teachers for the batch settings (staff only; a teacher can't read the teachers list anyway).
       (async () => (await teacherCheck)
         ? []
         : (await supabase.from('teachers').select('id, first_name, last_name, subject_id').neq('status', 'left').order('first_name')).data)(),
-      // All homework of the batch with who it was given to, for "Give past homework" next to each student,
-      // and which topic sent it (for "already sent" in the lesson plan).
+      // All homework of the batch with who it was given to, for "Give past homework" next to each student.
       supabase
-        .from('homework_sheets').select('id, title, set_on, topic_id, homework_results(student_id)').eq('batch_id', id)
+        .from('homework_sheets').select('id, title, set_on, homework_results(student_id)').eq('batch_id', id)
         .order('set_on', { ascending: false }).order('created_at', { ascending: false }),
       // The Google Classroom link, on its own so the page still opens before the database script for it
       // (20261111000001_class_link_attendance.sql) has been run: then this comes back empty.
@@ -115,18 +111,13 @@ export default async function BatchPage({ params, searchParams }: Props) {
   const notGiven = (studentId: string): PastHomework[] => (allHomework ?? [])
     .filter((h) => !(h.homework_results as { student_id: string }[]).some((r) => r.student_id === studentId))
     .map((h) => ({ id: h.id, title: h.title, set_on: h.set_on }));
-  // Homework already sent by completing a topic, by topic.
-  const sentFor = new Map((allHomework ?? []).filter((h) => h.topic_id).map((h) => [h.topic_id as string, h.title as string]));
-  const today = todayInUk();
+  const today = ukDate();
 
   const subjectName = (batch.subjects as unknown as { name: string } | null)?.name ?? batch.subject_id;
   const students = (members ?? [])
     .map((m) => m.students as unknown as { id: string; code: string; first_name: string; last_name: string; year_group: number; status: string })
     .sort((a, b) => a.first_name.localeCompare(b.first_name));
 
-  const topicList = topics ?? [];
-  const topicsDone = topicList.filter((t) => t.status === 'complete').length;
-  const topicNow = topicList.find((t) => t.status === 'in_progress') ?? topicList.find((t) => t.status !== 'complete');
   const times = (slots ?? []).map((s) => `${WEEKDAYS[s.weekday]} ${formatTime(s.start_time)}`).join(', ');
   const teacherName = (() => {
     const t = (teachers ?? []).find((x) => x.id === batch.teacher_id);
@@ -202,52 +193,13 @@ export default async function BatchPage({ params, searchParams }: Props) {
       {usesLibrary ? (
         <LessonPlanner batch={batch} students={students.length} today={today} term={term} moduleName={moduleName} />
       ) : (
-        <Section id="lesson-plan" title="Lesson plan"
-          summary={topicList.length === 0 ? 'No topics yet'
-            : `${topicsDone} of ${topicList.length} topics completed${topicNow ? ` · now on ${topicNow.position}. ${topicNow.name}` : ''}`}>
-          {topicList.length === 0 ? (
-            <p className={ui.empty}>No topics. Add some to the subject&apos;s curriculum first.</p>
-          ) : (
-            <ol className={ui.list}>
-              {topicList.map((t) => (
-                <li key={t.id} style={{ flexWrap: 'wrap' }} className={t.status === 'in_progress' ? ui.rowLive : undefined}>
-                  <span>
-                    {t.position}. {t.name}
-                    {sentFor.has(t.id) && <span className={ui.muted}> · homework sent: {sentFor.get(t.id)}</span>}
-                  </span>
-                  <span className={ui.formActions}>
-                    <StatusBadge
-                      status={t.status === 'complete' ? 'active' : t.status === 'in_progress' ? 'in_progress' : 'closed'}
-                      label={t.status === 'complete' && t.completed_on
-                        ? `Completed ${formatDate(t.completed_on)}`
-                        : TOPIC_STATUS[t.status] ?? t.status}
-                    />
-                    {t.status === 'not_started' && (
-                      <form action={setTopicStatus}>
-                        <input type="hidden" name="batch_id" value={batch.id} />
-                        <input type="hidden" name="topic_id" value={t.id} />
-                        <button name="status" value="in_progress" className={ui.button}>Start</button>
-                      </form>
-                    )}
-                    {t.status === 'in_progress' && (
-                      <CompleteTopic batchId={batch.id} topicId={t.id} topicName={t.name} students={students.length}
-                        today={today} alreadySent={sentFor.get(t.id) ?? null} />
-                    )}
-                    {t.status !== 'not_started' && (
-                      <form action={setTopicStatus}>
-                        <input type="hidden" name="batch_id" value={batch.id} />
-                        <input type="hidden" name="topic_id" value={t.id} />
-                        <button name="status" value={t.status === 'complete' ? 'in_progress' : 'not_started'} className={ui.button}
-                          title={t.status === 'complete' ? 'Back to In progress. Homework already sent stays.' : 'Back to Not started'}>
-                          Undo
-                        </button>
-                      </form>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
+        // The old curriculum topics were retired on 23 Nov 2026 (guide 32, R14): every class's plan is now its
+        // subject and year in the Lesson library.
+        <Section id="lesson-plan" title="Lesson plan" summary="No plan yet">
+          <p className={ui.empty}>
+            The Lesson library has no plan for {subjectName} {yearLabel(batch.year_group)} yet.{' '}
+            {teacher ? 'Ask the office to import one.' : <>Import one on the <Link href="/lesson-library" className={ui.link}>Lesson library</Link> page.</>}
+          </p>
         </Section>
       )}
 

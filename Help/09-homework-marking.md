@@ -51,17 +51,19 @@ Family's link: "✅ Marked: 16 / 20"      Dashboard: "to mark" and "handed in %"
 
 | Status | Badge | Meaning |
 |---|---|---|
-| `pending` | Not handed in (grey) | Nothing received |
-| `received` | To mark (blue) | Files handed in |
-| `marked` | Marked (green) | Mark entered |
+| `pending` | Assigned (grey) | Nothing submitted yet |
+| `received` | Submitted (blue) | Files submitted, waiting to be corrected |
+| `marked` | Corrected (green) | Mark entered / corrected sheet sent |
 | `excused` | Excused (grey) | Doesn't need doing |
+
+**Wording (14 Nov 2026):** the app now says **Submit** instead of "Hand in", and shows the statuses as **Assigned**, **Submitted** and **Corrected** (before: Not handed in / To hand in, To mark / Handed in, Marked). Only the words on screen changed: the database values are still `pending`, `received`, `marked` and `excused`, so no SQL is needed and the tests are unchanged. Teacher actions keep their names (**🖊️ Mark**, **Needs marking**, the "N to mark" badge).
 
 ### 2.1 New students only get future homework (23 Oct 2026)
 
 A homework is given to a student only when they have a `homework_results` row for it. **Set homework** and **Mark completed** add a row for everyone in the batch **at that moment**. So a student who joins a batch later:
 - does **not** see older homework on their login, WhatsApp link or dashboard;
 - **does** get every homework set after they join;
-- can be given an older homework by hand with **Give homework** (it then shows under **To hand in**).
+- can be given an older homework by hand with **Give homework** (it then shows under **Assigned**).
 
 Database script: `supabase/migrations/20261023000001_homework_for_new_students.sql` (run on **Staging** first). It changes `handin_page`, `handin_target`, `handin_record`, `my_dashboard` and `my_homework_file` to need the result row, and adds missing rows for students who were already in the batch when each homework was set, so nothing disappears for current students.
 
@@ -73,7 +75,7 @@ On the batch page, under **Upload Homework**, each student who handed in a file 
 
 - **Tools:** ✏️ pen, 🖍️ highlighter, **T** text (click where it goes, then type), ✓ tick, ✗ cross, ⌫ eraser (click a mark to remove it), ✋ scroll (no drawing, handy on a tablet). Four colours, Thin/Thick, and ↶ Undo / ↷ Redo (Ctrl+Z / Ctrl+Y).
 - **Mark** box and **Save & send**: the marks are written into the PDF, which becomes the student's corrected sheet (it replaces any earlier one). The mark is saved too. If the homework is already marked, the Mark box can be left empty.
-- **Save & close**: keeps the marked sheet (and the mark, if typed) **without sending it**, and closes the tab. On the batch page the student's row then shows *Marked, not sent* with a **📤 Send** button. Send makes it the corrected sheet and saves the mark. Reopening **🖊️ Mark** before sending lets you change it; saving again replaces the unsent copy (the old one goes to the Drive bin).
+- **Save & close**: keeps the marked sheet (and the mark, if typed) **without sending it**, and closes the tab. On the batch page the student's row then shows *Corrected, not sent* with a **📤 Send** button. Send makes it the corrected sheet and saves the mark. Reopening **🖊️ Mark** before sending lets you change it; saving again replaces the unsent copy (the old one goes to the Drive bin).
 - **Download marked PDF** saves it to the computer instead; **Open original** shows the student's file as handed in.
 - With several hand-in files, buttons at the top choose **File 1, File 2…**.
 - **Reopening** the page shows the marks sent before, so they can be changed and sent again.
@@ -87,7 +89,7 @@ On the batch page, under **Upload Homework**, each student who handed in a file 
 - `web/src/lib/homework/corrections.ts`: shared by this page and the corrected-sheet upload on the batch page.
 - The drawings are kept in table `homework_markups` (script `20261027000003_homework_marking.sql`), one row per student per homework.
 
-**Test:** hand in a PDF as a test student; on the batch page click **🖊️ Mark**; draw, add a tick and some text, enter a mark, **Save & send**. The student's My homework › Marked shows the marked sheet. Reopen **🖊️ Mark**: the marks are there to change.
+**Test:** hand in a PDF as a test student; on the batch page click **🖊️ Mark**; draw, add a tick and some text, enter a mark, **Save & send**. The student's My homework › Corrected shows the marked sheet. Reopen **🖊️ Mark**: the marks are there to change.
 
 ### 2.3 Dashboard Homework section (27 Oct 2026)
 
@@ -150,15 +152,15 @@ Removes the sheet's `file_links` rows (they have no database link to the sheet),
 
 | Do this | Expected |
 |---|---|
-| Batch page → Set "Fractions worksheet", max 20 | New block; everyone **Not handed in** |
-| Student's link (private window) | Listed under **To hand in** |
-| Hand in a photo + Word file | Batch page: block open, **1 to mark**, **File 1, File 2** open in Drive |
-| Enter 16 → Save | **Marked**; link shows **✅ Marked: 16 / 20** |
+| Batch page → Set "Fractions worksheet", max 20 | New block; everyone **Assigned** |
+| Student's link (private window) | Listed under **Assigned** |
+| Submit a photo + Word file | Batch page: block open, **1 to mark**, **File 1, File 2** open in Drive |
+| Enter 16 → Save | **Corrected**; link shows **✅ Corrected: 16 / 20** |
 | Enter 25 → Save | "The mark can't be more than 20." |
 | **Excuse** another student | **Excused** |
 | Dashboard | "to mark" and "handed in %" change |
 | Add a new student to a batch that already has homework | Batch page: they are under **Not given to**; their login shows no old homework |
-| **Give homework** for them | They move into the table as **Not handed in**; it appears under **To hand in** on their login |
+| **Give homework** for them | They move into the table as **Assigned**; it appears under **Assigned** on their login |
 | Set a new homework | The new student gets it straight away |
 | **Delete homework** → OK | Gone from the batch and the link; files still in Drive |
 
@@ -170,7 +172,42 @@ Removes the sheet's `file_links` rows (they have no database link to the sheet),
 |---|---|
 | No Homework section | `<HomeworkSection batchId={batch.id} members={students} />` missing from the batch page |
 | "Homework set for 0 student(s)" | The batch has no students yet; add them from the student page |
-| Mark saved but family still sees "Received" | Refresh the link page |
+| Mark saved but family still sees "Submitted" | Refresh the link page |
 | TypeScript error about `students` in `HomeworkSection` | Keep `as unknown as Result[]` |
 
 **Next ideas:** edit a homework's title or dates; a homework tab on the student page with all their marks; tell the teacher when something is handed in; homework reports per batch.
+
+## 8. Mark checks (24 Nov 2026, audit Help/32 R11)
+
+The database now checks marks itself, for every login (teacher, office, admin), so a mark can't be saved
+outside the app's own checks. Script: `supabase/migrations/20261128000001_mark_checks.sql`.
+
+- A homework's maximum mark is at most **100** (and more than 0, as before). The forms stop at 100 too.
+- A mark is from 0 to the homework's maximum. A homework with no maximum takes marks up to 100.
+- The same goes for a marked sheet that is saved but not sent yet.
+- A homework's maximum can't be lowered below a mark a student already has. Change that mark first.
+- The pen marks saved by the marking page must have the shape the page writes (pen, highlighter, text, tick,
+  cross), at most 20,000 marks and 2 MB.
+
+Rows saved before the script are left as they are. To see any that break the new rules, run this read-only
+query in the SQL editor (on Staging first; on Production before running the script there):
+
+```sql
+select 'Maximum over 100' as problem, h.title, b.code as batch, h.max_mark::text as value
+  from homework_sheets h join batches b on b.id = h.batch_id where h.max_mark > 100
+union all
+select 'Mark over the maximum', h.title, b.code, r.mark::text || ' / ' || coalesce(h.max_mark, 100)::text
+  from homework_results r join homework_sheets h on h.id = r.sheet_id join batches b on b.id = h.batch_id
+ where r.mark > coalesce(h.max_mark, 100)
+union all
+select 'Unsent mark over the maximum', h.title, b.code, m.draft_mark::text || ' / ' || coalesce(h.max_mark, 100)::text
+  from homework_markups m join homework_sheets h on h.id = m.sheet_id join batches b on b.id = h.batch_id
+ where m.draft_mark > coalesce(h.max_mark, 100)
+union all
+select 'Pen marks in an unknown shape', h.title, b.code, null
+  from homework_markups m join homework_sheets h on h.id = m.sheet_id join batches b on b.id = h.batch_id
+ where to_regprocedure('markup_data_ok(jsonb)') is not null and not markup_data_ok(m.data);
+```
+
+No rows means everything already fits. (The last part only works after the script has run.)
+Tests: `Automation Testing/database/84-mark-checks.test.sql` (19 checks, signed in as a teacher and as office staff).
