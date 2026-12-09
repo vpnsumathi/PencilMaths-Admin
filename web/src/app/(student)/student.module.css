@@ -191,3 +191,40 @@ a.signOut { text-decoration: none; }
 .nowPill { background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok-border); }
 .joinPanelNow { background: var(--ok-soft); border-color: var(--ok-border); }
 @media (max-width: 600px) { .pills { justify-content: flex-start; } }
+
+/* My classes: the "Lesson plan" link under the teacher's name (opens that subject's lesson plan). 44px tall for a thumb. */
+.planLink {
+  display: inline-flex; align-items: center; min-height: 44px; margin-top: 2px;
+  color: var(--brand-strong); font-weight: 700; text-decoration: none;
+}
+.planLink:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* My homework: the Module and Lesson dropdowns under the tabs. Side by side; one under the other on phones. */
+.filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; margin: 0 0 16px; }
+.filters label { display: grid; gap: 4px; flex: 1 1 200px; max-width: 320px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.filters select {
+  min-height: 44px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 12px;
+  background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 400;
+}
+.filters select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-ring); }
+.filters select:disabled { opacity: 0.6; }
+.clearFilters {
+  min-height: 44px; padding: 8px 12px; border: 0; background: none; cursor: pointer;
+  color: var(--brand-strong); font: inherit; font-weight: 700;
+}
+.clearFilters:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 600px) { .filters label { max-width: none; flex-basis: 100%; } }
+
+/* A card the page can be opened at (My homework from the home page's Submit): clear of the sticky top bar. */
+.anchor { scroll-margin-top: 84px; }
+.anchor:target { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-ring); }
+
+/* My homework › Corrected: question-by-question results the teacher checked (Help/AI/12-ai-marking.md) */
+.results { margin: 4px 0 0; padding-left: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; }
+/* The "View corrected answers" button that opens them (a <details>; the label changes to "Hide" when open) */
+.resultsBox > summary { list-style: none; cursor: pointer; }
+.resultsBox > summary::-webkit-details-marker { display: none; }
+.resultsBox > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.resultsBox[open] > summary { margin-bottom: 8px; }
+.resultsBox .hideLabel, .resultsBox[open] .showLabel { display: none; }
+.resultsBox[open] .hideLabel { display: inline; }

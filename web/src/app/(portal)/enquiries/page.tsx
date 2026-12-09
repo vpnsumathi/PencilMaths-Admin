@@ -4,6 +4,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import ui from '@/components/ui.module.css';
 import { requireStaff } from '@/lib/auth';
 import { ENQUIRY_STAGES, stageTone, yearShort } from '@/lib/options';
+import { fetchAll, MAX_ROWS } from '@/lib/supabase/fetchAll';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata = { title: 'Enquiries' };
@@ -15,13 +16,18 @@ export default async function EnquiriesPage({ searchParams }: Props) {
   const { ok, error: problem, stage = 'open' } = await searchParams;
   const supabase = await createClient();
 
-  let query = supabase
-    .from('enquiries')
-    .select('id, code, child_first_name, child_last_name, year_group, parent_name, parent_phone, stage, stage_changed_at, enquiry_subjects(subjects(name))')
-    .order('stage_changed_at', { ascending: false });
-  // "Open" = every stage except enrolled and not proceeding.
-  query = stage in ENQUIRY_STAGES ? query.eq('stage', stage) : query.not('stage', 'in', '(enrolled,not_proceeding)');
-  const { data: enquiries, error } = await query;
+  // Read in pages of 1,000 (fetchAll): the Enrolled and Not proceeding tabs grow every year (audit R3).
+  const page = (from: number, to: number) => {
+    let query = supabase
+      .from('enquiries')
+      .select('id, code, child_first_name, child_last_name, year_group, parent_name, parent_phone, stage, stage_changed_at, enquiry_subjects(subjects(name))')
+      .order('stage_changed_at', { ascending: false })
+      .order('id');
+    // "Open" = every stage except enrolled and not proceeding.
+    query = stage in ENQUIRY_STAGES ? query.eq('stage', stage) : query.not('stage', 'in', '(enrolled,not_proceeding)');
+    return query.range(from, to);
+  };
+  const { data: enquiries, error, truncated } = await fetchAll(page);
   if (error) throw error;
 
   const tabs = [['open', 'Open'], ...Object.entries(ENQUIRY_STAGES)];
@@ -40,6 +46,7 @@ export default async function EnquiriesPage({ searchParams }: Props) {
         ))}
       </nav>
 
+      {truncated && <p className={ui.muted}>Showing the newest {MAX_ROWS.toLocaleString('en-GB')} enquiries.</p>}
       {enquiries.length === 0 ? <p className={ui.empty}>No enquiries here.</p> : (
         <div className={ui.tableWrap}>
           <table className={ui.table}>

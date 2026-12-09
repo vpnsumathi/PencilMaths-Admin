@@ -1,8 +1,8 @@
 # 22. Class notes and documents
 
-Built 11 Nov 2026. **Staging only** until go-live.
+Built 11 Nov 2026; notes for one student or chosen students added 17 Nov 2026 (section 9). **Staging only** until go-live.
 
-Staff and a batch's teacher can add **class notes and documents** to a batch: a short note, a document (PDF, Word, PowerPoint, Excel or a photo) or a link, optionally tied to one **lesson plan topic**. The students of that batch (and the family login) see them in their login under a new **Class Notes/Documents** tab.
+Staff and a batch's teacher can add **class notes and documents** to a batch: a short note, a document (PDF, Word, PowerPoint, Excel or a photo) or a link, optionally tied to one **lesson plan topic**. The students of that batch (and the family login) see them in their login under a new **Class Notes/Documents** tab. A note can also be for **chosen students** only, or (staff only) a **personal note** for one student that isn't for any class (section 9).
 
 ---
 
@@ -80,6 +80,9 @@ Deleting a batch deletes its notes. Deleting a Lesson library lesson or a curric
 | `web/src/app/(student)/me/notes/[id]/route.ts` | Opens a note's document or link for students |
 | `web/src/app/(student)/StudentNav.tsx` and `nav.module.css` | The new tab in the student menu |
 | `Automation Testing/database/67-class-notes.test.sql` | 45 automated checks (section 8) |
+| `supabase/migrations/20261117000001_class_notes_for_students.sql` | Notes for one student or chosen students (section 9) |
+| `web/src/app/(portal)/students/StudentNotesCard.tsx` | The **Notes and documents for &lt;name&gt;** card on the student page |
+| `Automation Testing/database/67-class-notes-students.test.sql` | 45 automated checks for section 9 |
 
 ## 7. Testing on Staging
 
@@ -98,6 +101,91 @@ Deleting a batch deletes its notes. Deleting a Lesson library lesson or a curric
 
 The teacher rules on this table are named `notes_teacher_read`, `notes_teacher_add` and `notes_teacher_remove`, and `67-class-notes` checks there are exactly these three. They are named this way so the count of the original teacher rules in `90-database-checks` (guide 15 plus the question bank) stays the same on both the `staging` and `ai/question-bank` branches.
 
-## 9. Going live
+## 9. Notes for one student or chosen students (17 Nov 2026)
 
-Run `20261111000002_class_notes.sql` on Production at go-live, after `20261106000001_faster_database.sql`, with the other waiting scripts in date order.
+Until 17 Nov every note went to every student in the batch. Now each note says **who can see it**.
+
+### Setting it up (once, on Staging)
+
+In the Supabase **Staging** project, **SQL Editor**, paste `supabase/migrations/20261117000001_class_notes_for_students.sql` and press **Run**. It needs `20261111000002_class_notes.sql` first. It is safe to run twice. Every note added before it stays a **Whole batch** note, exactly as before. Until it has run, the class notes cards say "The database is not ready for this yet".
+
+### From the batch page
+
+The **Add a note** form starts with **Who can see it?**:
+
+* **Whole batch**: every student in the batch now, as before.
+* **Chosen students**: a tick list of the batch's current students, with **Select all**. Only the ticked students (and their family login) see the note.
+
+Each note in the list shows **Whole batch** or **For: Sam One, Kim One**.
+
+### From the student page
+
+A new card, **Notes and documents for &lt;first name&gt;**, lists every note that student can see now (whole batch notes, notes for chosen students and personal notes), newest first, each marked **Whole batch · TB-1**, **Chosen students · TB-1** or **Personal**. **＋ Add a note for &lt;first name&gt;** adds one for that student only:
+
+* **Class**: one of the student's current classes, or (staff only) **Not for a class (personal note)**, for example a progress report or a holiday pack.
+* Title, notes, document or link, as on the batch page. There is no topic picker here (use the batch page for that).
+
+**Remove** works here too.
+
+### Who can do what
+
+| Who | Whole batch notes | Notes for chosen students | Personal notes (no class) |
+|---|---|---|---|
+| Staff | Everything | Everything | Everything |
+| A teacher | Their own open batches, as before | Add and remove, for students in their own open batch | Can't see or add them (office only) |
+| Student / family | See | See only if chosen | See only if chosen |
+
+A teacher's student page shows the card too, with only their own classes in the **Class** box.
+
+### What students and families see
+
+The same **Class Notes/Documents** tab. A note given to them personally shows **Just for you**. A personal note sits under a **Personal** tab next to **All**, **Maths**… Other students in the batch never see these notes and can't open their documents even with the address.
+
+* A chosen student who leaves the batch stops seeing that batch's notes (like whole batch notes).
+* A personal note stays while the student's login works. A student marked **Left** can't use their login, so they see nothing.
+
+### Where the files go
+
+| The note is for | Google Drive folder |
+|---|---|
+| The whole batch, or several chosen students | **PencilMaths › Class notes › &lt;batch code&gt;** (one copy; the app decides who can open it) |
+| One student (from the student page, or one student ticked on the batch page) | The student's own folder: **PencilMaths › Students › &lt;code name&gt; › Class notes** |
+
+If the student has no Drive folder yet, it is made first (the same as homework).
+
+### Changing who a note is for
+
+Who a note is for can't be changed once it is saved (the database refuses it). Remove the note and add it again.
+
+### The database
+
+Script: `supabase/migrations/20261117000001_class_notes_for_students.sql`.
+
+| Part | What it does |
+|---|---|
+| `class_notes.audience` | `batch` (whole batch, the default for every existing note) or `students` (only the chosen ones). It never changes after saving |
+| `class_notes.batch_id` | Now optional, only for a personal note (`audience = students`); a whole batch note still needs a batch. A personal note can't have a topic |
+| `class_note_students` table | One row per note and student it is for. A student can only be chosen if they are in the note's batch now. Deleting the note or the student removes the row |
+| Access rules | Staff: everything. A teacher: read, and add for their own students, on notes of their own open batches (`notes_teacher_students_read`, `notes_teacher_students_add`). Nobody changes the list afterwards |
+| `add_class_note(...)` | Saves a note and its students together, or nothing (used by the app) |
+| `my_class_note_ids()`, `my_class_notes()`, `my_class_note_file()` | What the signed-in student may see: whole batch notes of their batches, notes they were chosen for in a batch they are still in, and their personal notes. `my_class_notes()` now also says `for_you` |
+| `student_class_notes(student)` | The list on the student page, with the signed-in person's own access rules (a teacher gets only their own batches' notes) |
+
+### Automated checks
+
+`Automation Testing/database/67-class-notes-students.test.sql` has 45 checks: old notes stay whole batch notes; a note for chosen students shows only to them (another student in the same batch can't see it or open its file); a student who isn't in the batch can't be chosen, and then nothing is saved; personal notes; who a note is for can't be changed; a chosen student who leaves the batch; the student page list; teachers (own batch only, no personal notes, can't take a student off a note); removing a note or a student; not signed in. The whole suite has 710 checks without the AI folder, all passing.
+
+### Testing on Staging
+
+1. Run the script above.
+2. On batch TB-1 (or any batch with two or more students), add a note for **Chosen students** with one student ticked and a PDF. Check the PDF is in that student's Drive folder under **Class notes**.
+3. Add a note for two ticked students. Check the list says **For: …** with both names.
+4. On a student's page, add a **personal note** with a link.
+5. Sign in as a chosen student: the notes show **Just for you**, and the personal one is under **Personal**. Sign in as a student of the same batch who wasn't chosen: they don't see them.
+6. Sign in as the batch's teacher: they can add a note for one of their students from the batch page or the student page, and they don't see the personal note.
+
+## 10. Going live
+
+Run `20261111000002_class_notes.sql` on Production at go-live, after `20261106000001_faster_database.sql`, with the other waiting scripts in date order. (Production was rebuilt from the `Prod Sql/` scripts on 12 Nov, which already include it.)
+
+Run `20261117000001_class_notes_for_students.sql` on Production at go-live, after `20261115000001_extra_classes.sql`.

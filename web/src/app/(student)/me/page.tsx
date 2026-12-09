@@ -1,101 +1,75 @@
-import Link from 'next/link';
+import { FocusMessage } from '@/components/FocusMessage';
+import { CLASS_WINDOW } from '@/lib/classLink';
 import { yearLabel } from '@/lib/options';
 import styles from '../student.module.css';
-import { type Dashboard, nextClass } from './dashboard';
-import { currentClass } from '@/lib/classLink';
-import { JoinClassButton } from './classes/JoinClassButton';
+import type { Dashboard } from './dashboard';
+import { ClassClock } from './_home/ClassClock';
+import { Hero } from './_home/Hero';
+import { greeting, longDate, nextChange, nextExtra, pickHero, upcoming, weekStrip } from './_home/model';
+import { ClassCards, Corrected, ExtraStrip, LatestNotes, SectionHead, ToDo, Week } from './_home/Sections';
+import h from './_home/home.module.css';
 import { getMyDashboard } from './myDashboard';
+import { getMyHome } from './myHome';
+import { getMyUnread } from './myMessages';
+import { getMyStudents } from './myStudents';
+import { ukNow } from '@/lib/ukTime';
 
 export const metadata = { title: 'My dashboard' };
 
-// The student's home page: tiles for their classes and homework, then their class schedule.
-export default async function MyDashboard() {
-  // The same answer the layout already asked for (cached), so no second call.
-  const me = (await getMyDashboard()) as Dashboard; // the layout has already checked this is a student
-  const hw = me.homework;
-  const schedule = me.classes
-    .map((c) => ({ c, next: nextClass(c.times), now: currentClass(c.times, me.class_window) }))
-    // A class happening now comes first; then the soonest; classes with no times yet go last.
-    .sort((a, b) => Number(b.now !== null) - Number(a.now !== null)
-      || (a.next ? `${a.next.date} ${a.next.time}` : 'z').localeCompare(b.next ? `${b.next.date} ${b.next.time}` : 'z'));
+// The student's home page (Help/12, section 3.2), in the order a student or parent needs it: the next class (the
+// big "I'm here, open class" button during check-in), what to submit, this week, then how it is going. On a laptop
+// the boxes sit in rows of two that line up (home.module.css).
+// Database: my_dashboard, my_students and my_unread_messages are the layout's own answers (cached, no second call);
+// my_home is the only call of this page. Nothing here waits for Google.
+export default async function MyHome({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
+  const [me, home, unread, students] = await Promise.all([
+    getMyDashboard() as Promise<Dashboard>, // the layout has already checked this is a student
+    getMyHome(),
+    getMyUnread(),
+    getMyStudents(),
+  ]);
+  const now = new Date();
+  const window = home?.window ?? me.class_window ?? CLASS_WINDOW;
+  const uk = ukNow(now);
+
+  const extras = home?.extras ?? [];
+  const list = upcoming(me.classes, extras, window, now);
+  const hero = pickHero(list);
+  const extra = nextExtra(list, hero, now);
+  const next = list.filter((u) => u !== hero && u !== extra).slice(0, 2);
+  const lessons = home?.next_lessons ?? [];
+  const family = students.length > 1;
 
   return (
-    <>
-      <h1>Hi {me.first_name}</h1>
-      <p className={styles.muted}>
-        {me.first_name} {me.last_name} · {me.code} · {yearLabel(me.year_group)}
-        {me.school ? ` · ${me.school}` : ''}
-      </p>
-
-      <div className={styles.tiles}>
-        <Link href="/me/classes" className={`${styles.tile} ${styles.tileLinkable}`}>
-          <p className={styles.subject}>My classes</p>
-          <p className={styles.big}>{me.classes.length}</p>
-          {me.classes.length === 0 && <p className={styles.muted}>You are not in any classes yet.</p>}
-          <ul className={styles.recent}>
-            {me.classes.map((c) => (
-              <li key={c.subject}>
-                <strong>{c.subject}{c.batch_code ? ` · ${c.batch_code}` : ''}</strong> with <strong>{c.teacher ?? 'teacher to be confirmed'}</strong>
-              </li>
-            ))}
-          </ul>
-          <span className={styles.tileLink}>See class details →</span>
-        </Link>
-
-        {/* Three blocks, each opening its own tab of My homework. */}
-        <div className={styles.tile}>
-          <p className={styles.subject}>My homework</p>
-          <Link href="/me/homework" className={`${styles.block} ${hw.to_do > 0 ? styles.blockDue : styles.blockOk}`}>
-            <span className={styles.mid}>{hw.to_do}</span>
-            <span>
-              <strong>To hand in</strong>
-              <span className={styles.muted}>{hw.to_do === 0 ? ' · all done 🎉' : hw.overdue > 0 ? ` · ${hw.overdue} overdue` : ''}</span>
-            </span>
-          </Link>
-          <Link href="/me/homework?tab=handed" className={styles.block}>
-            <span className={styles.mid}>{hw.handed_in}</span>
-            <span><strong>Handed in</strong><span className={styles.muted}> · waiting to be marked</span></span>
-          </Link>
-          <Link href="/me/homework?tab=marked" className={`${styles.block} ${styles.blockOk}`}>
-            <span className={styles.mid}>✅</span>
-            <div>
-              <strong>Recently marked</strong>
-              {hw.recently_marked.length === 0 ? (
-                <p className={styles.muted}>Nothing in the last 2 weeks.</p>
-              ) : (
-                <ul className={styles.recent}>
-                  {hw.recently_marked.map((m) => (
-                    <li key={`${m.title}-${m.marked_on}`}>
-                      {m.title}: <strong>{m.mark !== null ? `${m.mark}${m.max_mark ? ` / ${m.max_mark}` : ''}` : 'done'}</strong>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </Link>
+    <div className={h.home}>
+      <ClassClock at={nextChange(list, window, now)} />
+      <header className={h.hello}>
+        <div>
+          <h1>{family ? `${me.first_name}'s day` : `${greeting(now)}, ${me.first_name}`}</h1>
+          <p>{longDate(uk.date)}</p>
         </div>
+        <ul className={h.chips} aria-label="About you">
+          <li>{yearLabel(me.year_group)}</li>
+          {me.classes.map((c) => <li key={c.subject}>{c.subject}</li>)}
+        </ul>
+      </header>
+      {error && <FocusMessage key={`error${Date.now()}`} className={styles.errorMsg} role="alert">{error}</FocusMessage>}
+
+      {/* Phones: one column in this order. Laptops: three rows of two boxes that share their top and bottom edges
+          (Up next | To do, My classes | This week, Recently corrected | Latest notes), see home.module.css. */}
+      <div className={h.grid}>
+        <section className={`${h.sec} ${h.aUp}`} aria-labelledby="up-next-h">
+          <SectionHead id="up-next-h" title="Up next" href="/me/classes" link="All classes" />
+          <Hero hero={hero} window={window} lessons={lessons} hasClasses={me.classes.length > 0} now={now} />
+          {extra && <ExtraStrip item={extra} />}
+        </section>
+        <div className={h.aTodo}><ToDo home={home} toDoCount={me.homework.to_do} unread={unread} /></div>
+        <div className={h.aWeek}><Week days={weekStrip(me.classes, home?.due_week ?? [], extras, now)} next={next} /></div>
+        <div className={h.aCorrected}><Corrected items={me.homework.recently_marked} /></div>
+        <div className={h.aClasses}><ClassCards me={me} lessons={lessons} /></div>
+        <div className={h.aNotes}><LatestNotes notes={home?.notes ?? []} now={now} /></div>
       </div>
-
-      <section className={`${styles.tile} ${styles.wide}`}>
-        <p className={styles.subject}>Class schedule</p>
-        {schedule.length === 0 && <p className={styles.muted}>You are not in any classes yet.</p>}
-        <div className={styles.scheduleList}>
-          {schedule.map(({ c, next, now }) => (
-            <div key={c.subject} className={`${styles.block} ${now ? styles.blockNow : ''}`}>
-              <span className={styles.mid}>{now ? '🟢' : '🗓️'}</span>
-              <div>
-                <strong>{c.subject}{c.batch_code ? ` · ${c.batch_code}` : ''}</strong>
-                {now && <p className={styles.nowLabel}>{now.label}</p>}
-                <p className={now ? styles.muted : styles.nextClass}>{next ? `Next class: ${next.label}` : 'Class times to be confirmed'}</p>
-                <p className={styles.muted}>
-                  {c.topic ? <>{c.topic_started ? 'Topic now: ' : 'First topic: '}<strong>{c.topic}</strong></> : 'Topic to be confirmed'}
-                </p>
-                {c.batch_id && c.has_class_link && <JoinClassButton batchId={c.batch_id} checkIn={now !== null} />}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-    </>
+    </div>
   );
 }

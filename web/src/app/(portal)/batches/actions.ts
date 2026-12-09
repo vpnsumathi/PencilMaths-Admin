@@ -3,12 +3,13 @@
 import { revalidatePath } from 'next/cache';
 import { requireStaff, requireStaffOrTeacher } from '@/lib/auth';
 import { optional, optionalNumber, redirectWith, text } from '@/lib/form';
-import { todayInUk, UUID, WEEKDAYS, YEARS } from '@/lib/options';
+import { MAX_MARK, UUID, WEEKDAYS, YEARS } from '@/lib/options';
 import { uploadFile } from '@/lib/google/drive';
 import { correctionName, recordCorrection, sendMarkedSheet, studentHomeworkFolder } from '@/lib/homework/corrections';
 import { fileKind, MAX_BYTES } from '@/lib/homework/handin';
 import { discardUploads, prepareSheetFiles } from '@/lib/homework/sheets';
 import { createClient } from '@/lib/supabase/server';
+import { ukDate } from '@/lib/ukTime';
 
 // The message to show when a database function refused or failed.
 // P0001 = a message raised on purpose (e.g. places lower than the students already in the batch): safe to show.
@@ -47,7 +48,7 @@ function readCommon(form: FormData) {
   return {
     teacher_id: text(form, 'teacher_id'),
     capacity: Number(text(form, 'capacity')),
-    started_on: text(form, 'started_on') || todayInUk(),
+    started_on: text(form, 'started_on') || ukDate(),
     // Optional name such as "Batch 1"; Bulk import finds the batch again by its year and name.
     name: text(form, 'name').replace(/\s+/g, ' ') || null,
   };
@@ -68,12 +69,14 @@ export async function createBatch(form: FormData) {
 
   const problem = !subjectId ? 'Choose a subject.'
     : !YEARS.includes(yearGroup) ? 'Choose a year group.'
-    : commonProblem(common) ?? (typeof slots === 'string' ? slots : null);
+    : commonProblem(common) ?? (typeof slots === 'string' ? slots : null)
+      ?? (text(form, 'next') === 'tracker' && slots.length === 0
+        ? 'Add at least one weekly class time: the Lesson Tracker plans the classes on those days.' : null);
   if (problem) redirectWith('/batches/new', 'error', problem);
 
   const supabase = await createClient();
   // One database function saves the batch and its class times together: all of it, or nothing.
-  // Creating the batch also copies the subject's curriculum into its lesson plan (a database trigger).
+  // Its lesson plan is the subject and year in the Lesson library.
   const { data: batchId, error } = await supabase.rpc('save_batch', {
     p: { ...common, subject_id: subjectId, year_group: yearGroup, slots: typeof slots === 'string' ? [] : slots },
   });
@@ -87,6 +90,8 @@ export async function createBatch(form: FormData) {
 
   revalidatePath('/batches');
   revalidatePath('/');
+  // "Create batch and set Lesson Tracker": straight to the lesson plan with dates, with Set Lesson Tracker open.
+  if (text(form, 'next') === 'tracker') redirectWith(`/batches/${batchId}/lesson-tracker?set=1`, 'ok', 'Batch created. Now set its Lesson Tracker.');
   redirectWith(`/batches/${batchId}`, 'ok', 'Batch created.');
 }
 
@@ -135,7 +140,7 @@ export async function setBatchClosed(form: FormData) {
   }
 
   const { data, error } = await supabase
-    .from('batches').update({ closed_on: close ? todayInUk() : null }).eq('id', id).select('id');
+    .from('batches').update({ closed_on: close ? ukDate() : null }).eq('id', id).select('id');
   if (error || data.length === 0) {
     console.error('setBatchClosed failed:', error?.message ?? 'no rows updated');
     // Reopening is refused with a message if its class times now clash with the teacher's other classes.
@@ -152,14 +157,14 @@ export async function setBatchClosed(form: FormData) {
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-// Reads and checks the dates and maximum mark shared by "Set homework", "Mark completed" (topic) and
+// Reads and checks the dates and maximum mark shared by "Set homework" and
 // "Complete lesson".
 function readHomeworkDates(form: FormData, path: string) {
-  const setOn = text(form, 'set_on') || todayInUk();
+  const setOn = text(form, 'set_on') || ukDate();
   const dueOn = optional(form, 'due_on');
   const maxMark = optionalNumber(form, 'max_mark');
   if (dueOn && dueOn < setOn) redirectWith(path, 'error', 'The due date cannot be before the date it is set.');
-  if (maxMark !== null && !(maxMark > 0)) redirectWith(path, 'error', 'The maximum mark must be more than 0.');
+  if (maxMark !== null && !(maxMark > 0 && maxMark <= MAX_MARK)) redirectWith(path, 'error', `The maximum mark must be more than 0 and no more than ${MAX_MARK}.`);
   return { set_on: setOn, due_on: dueOn, max_mark: maxMark };
 }
 
@@ -200,76 +205,7 @@ export async function createHomework(form: FormData) {
   revalidatePath(path);
   revalidatePath('/');
   if (sheets.problem) redirectWith(path, 'error', `Homework set for ${students} student(s), but: ${sheets.problem}`);
-  redirectWith(path, 'ok', `Homework set for ${students} student(s). It is now on their hand-in links.`);
-}
-
-/* ---------- Lesson plan ---------- */
-
-// Start (Not started → In progress) and Undo (Completed → In progress, In progress → Not started).
-// Undoing a completed topic keeps any homework it sent.
-export async function setTopicStatus(form: FormData) {
-  const batchId = text(form, 'batch_id');
-  const topicId = text(form, 'topic_id');
-  const status = text(form, 'status');
-  if (!UUID.test(batchId) || !UUID.test(topicId)) redirectWith('/batches', 'error', 'Topic not found.');
-  if (status !== 'not_started' && status !== 'in_progress') redirectWith(`/batches/${batchId}`, 'error', 'Unknown status.');
-  const path = `/batches/${batchId}`;
-
-  await requireStaffOrTeacher();
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('batch_topics').update({ status, completed_on: null }).eq('id', topicId).eq('batch_id', batchId).select('id');
-  if (error || data.length === 0) {
-    console.error('setTopicStatus failed:', error?.message ?? 'no rows updated');
-    redirectWith(path, 'error', 'Could not change the topic.');
-  }
-  revalidatePath(path);
-  revalidatePath('/batches');
-  redirectWith(path, 'ok', status === 'in_progress' ? 'Topic is now in progress.' : 'Topic moved back to not started.');
-}
-
-// Marks a topic completed and sends its homework to everyone in the batch (from the pop-up).
-// A topic that already sent homework (completed, undone, completed again) doesn't send it twice.
-export async function completeTopic(form: FormData) {
-  const batchId = text(form, 'batch_id');
-  const topicId = text(form, 'topic_id');
-  if (!UUID.test(batchId) || !UUID.test(topicId)) redirectWith('/batches', 'error', 'Topic not found.');
-  const path = `/batches/${batchId}`;
-
-  const supabase = await createClient();
-  // Staff or a teacher only (checked alongside the reads); the database rules limit a teacher to their own batches.
-  const [, { data: topic }, { data: sent }] = await Promise.all([
-    requireStaffOrTeacher(),
-    supabase.from('batch_topics').select('id, status').eq('id', topicId).eq('batch_id', batchId).maybeSingle(),
-    supabase.from('homework_sheets').select('title').eq('topic_id', topicId).maybeSingle(),
-  ]);
-  if (!topic) redirectWith(path, 'error', 'Topic not found.');
-  if (topic.status === 'complete') redirectWith(path, 'error', 'This topic is already completed.');
-
-  // The homework file is only needed (and uploaded to Drive) when the topic hasn't sent its homework yet.
-  const fields = sent ? null : readHomework(form, path);
-  const sheets = fields ? await prepareSheetFiles(form, fields.title) : null;
-
-  // One database function sends the homework (once) and marks the topic completed, together.
-  const { data, error } = await supabase.rpc('complete_topic', {
-    p_batch: batchId, p_topic: topicId, p: fields ? { ...fields, files: sheets!.files } : {},
-  });
-  if (error) {
-    console.error('completeTopic failed:', error.message);
-    if (sheets) await discardUploads(sheets);
-    redirectWith(path, 'error', dbProblem(error, 'Could not complete the topic. Nothing was sent.'));
-  }
-  if (data?.already_sent && sheets) await discardUploads(sheets); // sent from another tab in the meantime
-
-  const message = data?.already_sent
-    ? `Topic completed. Its homework "${data.already_sent}" was already sent, so it was not sent again.`
-    : `Topic completed. Homework "${fields!.title}" sent to ${Number(data?.students ?? 0)} student(s).`;
-
-  revalidatePath(path);
-  revalidatePath('/batches');
-  revalidatePath('/');
-  if (sheets?.problem && !data?.already_sent) redirectWith(path, 'error', `${message} But: ${sheets.problem}`);
-  redirectWith(path, 'ok', message);
+  redirectWith(path, 'ok', `Homework set for ${students} student(s). It is now on their homework links.`);
 }
 
 // Gives one or more older homework to one student who joined the batch after they were set
@@ -308,7 +244,7 @@ export async function giveHomework(form: FormData) {
   revalidatePath('/');
   redirectWith(path, 'ok', sheets.length === 1
     ? `"${sheets[0].title}" given. ${name} can now see it and hand it in.`
-    : `${sheets.length} homework given. ${name} can now see them under To hand in.`);
+    : `${sheets.length} homework given. ${name} can now see them under Assigned.`);
 }
 
 /* ---------- Lesson planner (lessons from the Lesson library) ---------- */
@@ -327,7 +263,7 @@ export async function setLessonStatus(form: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.from('batch_lessons').upsert({
     batch_id: batchId, lesson_id: lessonId, status, completed_on: null,
-    ...(status === 'in_progress' ? { started_on: todayInUk() } : { started_on: null }),
+    ...(status === 'in_progress' ? { started_on: ukDate() } : { started_on: null }),
   }, { onConflict: 'batch_id,lesson_id' });
   if (error) {
     console.error('setLessonStatus failed:', error.message);
@@ -359,7 +295,7 @@ export async function completeLesson(form: FormData) {
   const maxMarks: Record<string, number | null> = {};
   for (const id of picked) {
     const mark = optionalNumber(form, `max_mark_${id}`);
-    if (mark !== null && !(mark > 0)) redirectWith(view, 'error', 'Each maximum mark must be more than 0.');
+    if (mark !== null && !(mark > 0 && mark <= MAX_MARK)) redirectWith(view, 'error', `Each maximum mark must be more than 0 and no more than ${MAX_MARK}.`);
     maxMarks[id] = mark;
   }
 
@@ -428,13 +364,13 @@ export async function markHomework(form: FormData) {
   const onlyFile = !excuse && mark === null && file !== null && result?.status === 'marked';
   if (!excuse && !onlyFile) {
     if (mark === null || !(mark >= 0)) redirectWith(path, 'error', 'Enter a mark of 0 or more, then Save.');
-    if (sheet.max_mark !== null && mark > sheet.max_mark) redirectWith(path, 'error', `The mark can't be more than ${sheet.max_mark}.`);
+    if (mark > Number(sheet.max_mark ?? MAX_MARK)) redirectWith(path, 'error', `The mark can't be more than ${sheet.max_mark ?? MAX_MARK}.`);
   }
 
   if (!onlyFile) {
     const row = excuse
       ? { status: 'excused', mark: null, marked_on: null }
-      : { status: 'marked', mark, marked_on: todayInUk() };
+      : { status: 'marked', mark, marked_on: ukDate() };
     // upsert = update the result if it exists, otherwise add it.
     const { error } = await supabase
       .from('homework_results')
@@ -449,7 +385,7 @@ export async function markHomework(form: FormData) {
   revalidatePath(path);
   revalidatePath('/');
   if (fileProblem) redirectWith(path, 'error', onlyFile ? fileProblem : `Mark saved, but: ${fileProblem}`);
-  redirectWith(path, 'ok', excuse ? 'Marked as excused.'
+  redirectWith(path, 'ok', excuse ? 'Set to Excused.'
     : onlyFile ? 'Corrected sheet uploaded. The student can see it now.'
     : file ? 'Mark and corrected sheet saved. The student can see them now.'
     : 'Mark saved.');
@@ -478,8 +414,8 @@ export async function sendMarkedDraft(form: FormData) {
   if (mark === null && result.status !== 'marked') {
     redirectWith(path, 'error', 'Enter a mark first: open 🖊️ Mark and use Save & send, or type the mark and Save.');
   }
-  if (mark !== null && sheet.max_mark !== null && mark > Number(sheet.max_mark)) {
-    redirectWith(path, 'error', `The mark can't be more than ${sheet.max_mark}.`);
+  if (mark !== null && mark > Number(sheet.max_mark ?? MAX_MARK)) {
+    redirectWith(path, 'error', `The mark can't be more than ${sheet.max_mark ?? MAX_MARK}.`);
   }
 
   const problem = await sendMarkedSheet(supabase, sheetId, studentId, { id: draft.draft_file_id, name: draft.draft_name ?? 'Marked sheet.pdf' }, mark);
@@ -513,7 +449,7 @@ export async function deleteHomework(form: FormData) {
 
   revalidatePath(path);
   revalidatePath('/');
-  redirectWith(path, 'ok', 'Homework deleted. Any handed-in files are still in Google Drive.');
+  redirectWith(path, 'ok', 'Homework deleted. Any submitted files are still in Google Drive.');
 }
 
 // Adds a homework file (upload or link) to homework that is already set.

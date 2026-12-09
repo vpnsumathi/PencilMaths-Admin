@@ -1,4 +1,5 @@
-/* Mobile first: top bar + slide-in menu. Desktop (1024px+): fixed sidebar. */
+/* Mobile first: top bar + slide-in menu. From 768px wide (tablets, small or zoomed laptop screens) the menu stays
+   on the left: 224px wide up to 1199px, 264px from 1200px. The menu scrolls when the window is short. */
 .shell { min-height: 100vh; }
 
 .topbar {
@@ -12,6 +13,8 @@
   border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer;
 }
 .iconButton:hover { background: var(--bg); color: var(--text); }
+/* The phone menu button says "Menu" next to its icon, so it is easy to find. */
+.menuButton { display: flex; align-items: center; gap: 6px; width: auto; padding: 0 10px; font: inherit; font-weight: 600; }
 .brand { font-weight: 700; color: var(--brand); }
 .brand small { margin-left: 6px; font-weight: 500; color: var(--muted); }
 
@@ -19,24 +22,39 @@
 
 .sidebar {
   position: fixed; top: 0; bottom: 0; left: 0; z-index: 30;
-  display: flex; flex-direction: column; width: 264px; padding: 16px;
+  display: flex; flex-direction: column; width: 264px; max-width: 85vw; padding: 16px;
   background: var(--surface); border-right: 1px solid var(--border);
   transform: translateX(-100%); transition: transform 0.2s ease;
 }
 .open { transform: translateX(0); }
 .sidebarHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding-left: 8px; }
 
-.nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+/* Only the links scroll; the name and Sign out stay at the bottom. */
+.nav { display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .link {
   display: flex; align-items: center; gap: 12px; padding: 10px 12px;
   border-radius: 12px; color: var(--muted); font-weight: 500; text-decoration: none;
 }
 .link:hover { background: var(--bg); color: var(--text); }
 .active, .active:hover { background: var(--brand-ring); color: var(--brand-strong); }
+/* The number of unread conversations on Messages. */
+.badge {
+  margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px;
+  background: var(--brand); color: #fff; font-size: 12px; font-weight: 700; text-align: center;
+}
 .disabled, .disabled:hover { background: none; color: var(--subtle); cursor: default; }
 .disabled em { margin-left: auto; font-size: 11px; font-style: normal; }
 /* Pages inside a group (Settings › Staff, Bulk import): indented, a little smaller. */
 .group { display: flex; flex-direction: column; gap: 4px; }
+/* A link with an open/close arrow beside it (Settings). */
+.row { display: flex; align-items: center; gap: 2px; }
+.row .link { flex: 1; min-width: 0; }
+.toggle {
+  display: grid; place-items: center; width: 32px; height: 32px; flex: none;
+  border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer;
+}
+.toggle:hover { background: var(--bg); color: var(--text); }
+.toggle:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 .sublink { margin-left: 22px; padding: 8px 12px; font-size: 14px; }
 
 .user {
@@ -48,8 +66,24 @@
 
 .main { padding: 24px 16px; }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .topbar, .backdrop, .close { display: none; }
-  .sidebar { transform: none; transition: none; }
+  .sidebar { transform: none; transition: none; width: 224px; max-width: none; padding: 12px; }
+  .link { padding: 9px 10px; gap: 10px; }
+  .sublink { margin-left: 18px; padding: 7px 10px; }
+  .main { margin-left: 224px; padding: 24px; min-width: 0; }
+}
+@media (min-width: 1200px) {
+  .sidebar { width: 264px; padding: 16px; }
+  .link { padding: 10px 12px; gap: 12px; }
+  .sublink { margin-left: 22px; padding: 8px 12px; }
   .main { margin-left: 264px; padding: 32px; }
 }
+/* Short windows: tighter links, so more of the menu fits before it scrolls. */
+@media (max-height: 760px) {
+  .sidebar { padding-top: 10px; padding-bottom: 10px; }
+  .sidebarHead { margin-bottom: 8px; }
+  .nav { gap: 2px; }
+  .link { padding-top: 6px; padding-bottom: 6px; }
+  .user { padding-top: 8px; }
+}

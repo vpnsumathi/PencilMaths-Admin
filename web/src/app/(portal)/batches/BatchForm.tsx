@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { Field } from '@/components/Field';
 import ui from '@/components/ui.module.css';
-import { formatTime } from '@/lib/format';
-import { todayInUk, WEEKDAYS, yearLabel, YEARS } from '@/lib/options';
+import { inputTime } from '@/lib/format';
+import { WEEKDAYS, yearLabel, YEARS } from '@/lib/options';
 import { createBatch, updateBatch } from './actions';
+import { ukDate } from '@/lib/ukTime';
 
 export type Batch = {
   id: string;
@@ -21,8 +22,9 @@ type Teacher = { id: string; first_name: string; last_name: string; subject_id: 
 // Used by "New batch" (no batch) and the batch page. Subject and year group are fixed once created,
 // because the lesson plan and enrolments depend on them.
 // embedded: inside the batch page's Batch settings section, so the two parts are plain groups, not cards.
-export function BatchForm({ batch, subjects, teachers, embedded = false }: {
-  batch?: Batch; subjects: Subject[]; teachers: Teacher[]; embedded?: boolean;
+// trackerButton: on New batch for admins, a second button that creates the batch and opens Set Lesson Tracker.
+export function BatchForm({ batch, subjects, teachers, embedded = false, trackerButton = false }: {
+  batch?: Batch; subjects: Subject[]; teachers: Teacher[]; embedded?: boolean; trackerButton?: boolean;
 }) {
   const Heading = embedded ? 'h3' : 'h2';
   const box = embedded ? ui.group : ui.card;
@@ -71,7 +73,7 @@ export function BatchForm({ batch, subjects, teachers, embedded = false }: {
             <input name="capacity" type="number" min={1} max={12} required defaultValue={batch?.capacity ?? 3} className={ui.input} />
           </Field>
           <Field label="Started on">
-            <input name="started_on" type="date" defaultValue={batch?.started_on ?? todayInUk()} className={ui.input} />
+            <input name="started_on" type="date" defaultValue={batch?.started_on ?? ukDate()} className={ui.input} />
           </Field>
         </div>
       </section>
@@ -85,12 +87,18 @@ export function BatchForm({ batch, subjects, teachers, embedded = false }: {
               <option value="">Day…</option>
               {Object.entries(WEEKDAYS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
-            <input name={`slot_time_${i}`} type="time" defaultValue={formatTime(slot.start_time)} className={ui.input} aria-label={`Class ${i + 1} time`} />
+            <input name={`slot_time_${i}`} type="time" defaultValue={inputTime(slot.start_time)} className={ui.input} aria-label={`Class ${i + 1} time`} />
           </div>
         ))}
         {/* Saves the whole form (batch details and class times). */}
         <div className={ui.formActions} style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
           <button className={ui.primaryButton}>{batch ? 'Save' : 'Create batch'}</button>
+          {!batch && trackerButton && (
+            <button name="next" value="tracker" className={ui.button}
+              title="Creates the batch, then opens Set Lesson Tracker to give every class a date">
+              Create batch and set Lesson Tracker
+            </button>
+          )}
           {!embedded && <Link href="/batches" className={ui.button}>Cancel</Link>}
         </div>
       </section>

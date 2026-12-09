@@ -67,6 +67,7 @@ Google renames menus from time to time; look for the nearest match.
 - **The OAuth client (A4)** identifies the app; you need it once.
 - **The Playground (A5)** avoids building a Google sign-in page; its redirect URI must match exactly.
 - The "unverified app" screen is expected: only you ever sign in.
+- **Since 13 Nov 2026** the same refresh token is also used for Google Classroom (the Create Google Classroom button). Guide 21 section 11 adds the Classroom API, three Classroom permissions under Data access, and a new token made with all four permissions. Drive works the same with the new token.
 
 ---
 
@@ -94,7 +95,7 @@ Google renames menus from time to time; look for the nearest match.
 | 2 | Drive API | Listed under Enabled APIs & services |
 | 3 | Branding | All fields filled, including home page and privacy link |
 | 4 | Privacy page | Opens without signing in |
-| 5 | Scope | Only `…/auth/drive.file` under Data access |
+| 5 | Scope | `…/auth/drive.file` under Data access (plus the three Classroom permissions once guide 21 section 11 is done) |
 | 6 | Published | Audience shows **In production**, **External** |
 | 7 | Client | `PencilMaths Admin server`, Web application, Playground redirect URI |
 | 8 | Refresh token | Made **after** publishing (starts `1//`) |

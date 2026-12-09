@@ -109,11 +109,11 @@ Reused by Teachers, Batches and Students so each page stays short.
 
 ## 6. Batches
 
-**What:** List (teacher, weekly times, places used, lesson-plan progress, open/closed) → **New batch**; the batch page edits teacher, places and times, shows its students and lesson plan, and can close/reopen it.
+**What:** List of open batches (teacher, weekly times, Join class, places used, lesson-plan progress), with closed batches in their own **Closed batches** section underneath (newest closed first, with the date each closed) → **New batch**; the batch page edits teacher, places and times, shows its students and lesson plan, and can close/reopen it.
 
 | File | Job |
 |---|---|
-| `batches/page.tsx` | List, from the `batch_list` view |
+| `batches/page.tsx` | List, from the `batch_list` view: open batches first, then a **Closed batches** section (shown only when there are any; teachers never see closed batches) |
 | `batches/new/page.tsx`, `batches/[id]/page.tsx` | Create page; batch page with members and lesson plan |
 | `batches/BatchForm.tsx` | Form for create and edit (subject/year fixed after creation) |
 | `batches/actions.ts` | `createBatch`, `updateBatch`, `setBatchClosed` |
@@ -160,54 +160,22 @@ order by teacher, day, s1.start_time;
 
 **Known limitation:** if saving fails, the form reloads empty with the error.
 
+**Sections open and close (since 8 Dec 2026):** the student page (admin and teacher view) works like the batch page. Every section starts closed and shows a one-line summary next to its title; press the header to open it, or use the bar under the title (each name opens its section, plus **Expand all** / **Collapse all**). A section stays open for the rest of the visit (remembered in this browser tab), so **Save changes** or an Attendance period button does not close it again. Staff sections: WhatsApp homework link, Student login, Attendance, Extra classes, Notes and documents, Messages, Student, Main parent or guardian, Subjects, Student folder (the last four are the edit form; **Save changes** stays visible below them). Teacher sections: Attendance, Extra classes, Notes and documents, Classes with you. The "no Google Drive folder yet" box is always open. **Add student** keeps every part open (`StudentForm` uses sections only when editing). Built with `components/Section.tsx` and `SectionNav.tsx`; each card component (`AttendanceCard`, `ExtraClassesCard`, `StudentNotesCard`, `MessagesCard`, `HandInLink`, `PortalAccess`) renders its own section.
+
+**Messages card (since 20 Nov 2026):** the student page (staff only) shows the last 3 messages with this student, a **New reply** badge, and **Open conversation** / **Message <name>** (`students/MessagesCard.tsx`). See guide 29.
+
 ---
 
 ## 8. Analytics dashboard
 
-**What:** Greeting, headline tiles (**Current students**, **Open batches** with places used, and **Open enquiries** for staff), the **Needs attention** list, the **Homework** section (section 8.1), students by subject and year group, batch places and the enquiry pipeline. Hover or tab to a bar for a tooltip; every chart has a **Table** button.
+**Rebuilt on 20 Nov 2026: see [guide 28 Dashboard](28-dashboard.md)** for what is on the page (Today band, This week tiles, Needs you, At a glance), what a teacher sees, how every number is counted, the code and the speed.
 
-On 3 Nov 2026 the slow parts were taken off to make the dashboard faster: the **date range** filter, the **Attendance** tile and **Attendance rate** chart, **Classes logged** (and "classes not logged" in Needs attention), the **Homework handed in** percentage tile and the **Hand-in rate by batch** chart. "+N new" on the students tile now always means the last 4 weeks.
-
-| File | Job |
-|---|---|
-| `(portal)/page.tsx` + `dashboard.module.css` | Layout, tiles, attention list |
-| `(portal)/_dashboard/data.ts` | `loadDashboard()`: four quick queries at once, then the numbers |
-| `(portal)/_dashboard/BarChart.tsx` | Interactive bar chart (client component) |
-| `(portal)/_dashboard/Sparkline.tsx` | Small trend line (not used since 3 Nov 2026; can be deleted) |
-| `(portal)/_dashboard/charts.module.css` | Chart styles and colours |
-| `(portal)/_dashboard/homework.ts` | `loadHomework()`: the Homework section's numbers and lists |
-| `(portal)/_dashboard/HomeworkPanel.tsx` | Draws the Homework section, and `HomeworkPanelLoading`, its placeholder |
-| `(portal)/_dashboard/NudgeButton.tsx` | **WhatsApp nudge** button (client component) |
+What moved or went:
+- The **Homework** section (27 Oct 2026) is now part of the tiles and **Needs you**: To mark, Overdue, Falling behind on homework (with the **WhatsApp nudge**, which works as before) and Corrected, not sent. Its old files `_dashboard/HomeworkPanel.tsx` and `data.ts` were removed; `_dashboard/homework.ts` keeps only `whatsappNumber()`.
+- The **students by subject and year group** charts moved to the Students page (section 7), in a folded section under the table (`students/StudentCharts.tsx`, `students/BarChart.tsx`, `students/charts.module.css`). Hover or tab to a bar for a tooltip; every chart has a **Table** button.
+- The **WhatsApp nudge** opens WhatsApp with a ready reminder listing the overdue homework: straight to the main parent's chat when a parent phone is saved (UK numbers starting 0 become +44), otherwise you pick the family's WhatsApp group. Nothing is sent until you press send in WhatsApp.
 
 A folder starting with `_` (like `_dashboard`) is never a web page.
-
-**Code, briefly:**
-- `Promise.all` runs the 4 queries at the same time: subjects, current students with their current enrolments, open batches (`batch_list`) and enquiries.
-- Students are read from the `students` table with `enrolments(...)` embedded, not from the `student_list` view, because the view also works out every student's attendance and homework percentages, which the dashboard doesn't show.
-- The Homework section is inside `<Suspense>`: the rest of the dashboard shows first, with grey placeholders where homework goes, and the section fills in when its queries finish.
-- **Needs attention** collects students without a batch/teacher, homework to mark and enquiries waiting 7+ days, most urgent first. Full batches are not listed (removed 9 Nov 2026).
-- `BarChart` is `'use client'` because it reacts to the mouse: it remembers the hovered bar and table/chart view in `useState`, and positions the tooltip from the bar's on-screen position.
-- No chart library: bars are HTML elements sized with percentages. Colours were checked with a palette validator (one blue; a 5-step blue scale for the ordered pipeline).
-
-### 8.1 Homework section (27 Oct 2026)
-
-Just below **Needs attention**. "This week" starts on Monday.
-
-**Five numbers:**
-
-| Tile | Counts |
-|---|---|
-| **To mark** | Handed in, not marked yet (not counting ones saved with Save & close) |
-| **Overdue** | Not handed in after the due date, in a batch the student is still in, for homework set in the last 90 days (the same window as the hand-in link). Homework with no due date is never overdue |
-| **Handed in this week** | Hand-ins since Monday |
-| **Marked this week** | Marked since Monday |
-| **Marked, not sent** | Saved with **Save & close** on the marking page, waiting for **📤 Send** on the batch page |
-
-**Needs marking:** every hand-in still to mark, oldest first, with student, batch, homework and days waiting (red from 7 days). **🖊️ Mark** opens the marking page in a new tab (guide 09, section 2.2). The first 8 are shown.
-
-**Students falling behind:** students with **2 or more** overdue homeworks, most overdue first. Click the name for the student page. **WhatsApp nudge** opens WhatsApp with a ready reminder listing the overdue homework: straight to the main parent's chat when a parent phone is saved (UK numbers starting 0 become +44), otherwise you pick the family's WhatsApp group. A green message confirms what was opened (the shared `FocusMessage`, so it is never missed). Nothing is sent until you press send in WhatsApp. To take a homework off the list, **Excuse** it on the batch page.
-
-**Code, briefly:** `loadHomework()` runs its queries together with `Promise.all`: hand-ins waiting (`status = received`), not handed in (`pending`, set in the last 90 days), the two weekly counts, unsent drafts (`homework_markups.draft_file_id`) and current enrolments. Parent phones and WhatsApp group names (`guardians`, `families`) are only fetched for students on the falling-behind list. No database change was needed.
 
 ---
 

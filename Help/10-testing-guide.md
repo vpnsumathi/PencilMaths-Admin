@@ -272,13 +272,13 @@ First set a homework for the student's batch (section 15, first row). Otherwise 
 | ✅ | Do this | Expected |
 |---|---|---|
 | ☐ | SQL: `select first_name, handin_code from students limit 3;` | Everyone has a code |
-| ☐ | Student page (one with a Drive folder) | A **WhatsApp hand-in link** card with **Copy link** and **Send on WhatsApp** |
+| ☐ | Student page (one with a Drive folder) | A **WhatsApp homework link** card with **Copy link** and **Send on WhatsApp** |
 | ☐ | **Send on WhatsApp** | WhatsApp opens with the link in the message |
-| ☐ | Copy the link and open it in the **private window** | "Hi *Name* 👋" and their homework under **To hand in** |
+| ☐ | Copy the link and open it in the **private window** | "Hi *Name* 👋" and their homework under **Assigned** |
 | ☐ | The page shows only the first name and homework | No surname, phone, email or other students |
-| ☐ | Press **Hand in** with no file chosen | The camera or file picker opens (never a dead button) |
-| ☐ | Hand in a photo and a Word file | "✅ Received", then **Handed in · 2 files** |
-| ☐ | Hand in a PDF | Accepted |
+| ☐ | Press **Submit** with no file chosen | The camera or file picker opens (never a dead button) |
+| ☐ | Submit a photo and a Word file | "✅ Submitted", then **Submitted · 2 files** |
+| ☐ | Submit a PDF | Accepted |
 | ☐ | Try a file over 4 MB that isn't a photo, or an `.exe` or `.zip` | Refused with a message |
 | ☐ | Look in the student's Drive `Homework` folder | The files are there |
 | ☐ | Change one character of the link | Not found |
@@ -293,7 +293,7 @@ First set a homework for the student's batch (section 15, first row). Otherwise 
 
 | ✅ | Do this | Expected |
 |---|---|---|
-| ☐ | Batch page › **Homework**: set "Fractions worksheet", max 20 | A new block; everyone is **Not handed in** |
+| ☐ | Batch page › **Homework**: set "Fractions worksheet", max 20 | A new block; everyone is **Assigned** |
 | ☐ | Leave the title empty | "Enter a homework title." |
 | ☐ | Make the due date earlier than the set date | "The due date cannot be before the date it is set." |
 | ☐ | Max mark 0 | "The maximum mark must be more than 0." |
@@ -301,11 +301,11 @@ First set a homework for the student's batch (section 15, first row). Otherwise 
 | ☐ | Click File 1 | Opens in Google Drive |
 | ☐ | Enter 25 and save | "The mark can't be more than 20." |
 | ☐ | Enter -1 | "Enter a mark of 0 or more." |
-| ☐ | Enter 16 and save | "Mark saved."; **Marked** |
-| ☐ | The student's link | **✅ Marked: 16 / 20** |
-| ☐ | **Excuse** another student | "Marked as excused."; **Excused** |
+| ☐ | Enter 16 and save | "Mark saved."; **Corrected** |
+| ☐ | The student's link | **✅ Corrected: 16 / 20** |
+| ☐ | **Excuse** another student | "Set to Excused."; **Excused** |
 | ☐ | Dashboard | The "to mark" count and "handed in %" have changed |
-| ☐ | **Delete homework** and confirm | "Homework deleted. Any handed-in files are still in Google Drive."; it's gone from the batch and the link, and the files are still in Drive |
+| ☐ | **Delete homework** and confirm | "Homework deleted. Any submitted files are still in Google Drive."; it's gone from the batch and the link, and the files are still in Drive |
 
 ---
 
@@ -322,9 +322,9 @@ Enquiry ─► Convert ─► Drive folder ─► Join batch ─► Homework set
 | ☐ | 1. Add an enquiry "Test Family", Year 9, Maths | Lead created |
 | ☐ | 2. Move it to Confirmed and **Convert to student** | Student and Drive folder created |
 | ☐ | 3. Edit the student and put them in the Year 9 Maths batch | The teacher fills in from the batch |
-| ☐ | 4. On that batch, set a homework, max 10 | The new student is listed as **Not handed in** |
-| ☐ | 5. Copy the student's hand-in link and open it in the private window, on your phone if possible | The homework is under **To hand in** |
-| ☐ | 6. Hand in a phone photo | "✅ Received"; the file is in their Drive `Homework` folder |
+| ☐ | 4. On that batch, set a homework, max 10 | The new student is listed as **Assigned** |
+| ☐ | 5. Copy the student's hand-in link and open it in the private window, on your phone if possible | The homework is under **Assigned** |
+| ☐ | 6. Submit a phone photo | "✅ Submitted"; the file is in their Drive `Homework` folder |
 | ☐ | 7. Batch page: open the file and mark 8 / 10 | **Marked** |
 | ☐ | 8. Refresh the family link | **✅ Marked: 8 / 10** |
 | ☐ | 9. Dashboard | Students, enquiry pipeline and homework figures all reflect it |

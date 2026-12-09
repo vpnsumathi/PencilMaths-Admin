@@ -5,8 +5,9 @@ import { requireStaff, requireStaffOrTeacher } from '@/lib/auth';
 import { CLASS_LINK_HELP, cleanClassLink } from '@/lib/classLink';
 import { redirectWith, text } from '@/lib/form';
 import { formatDate } from '@/lib/format';
-import { todayInUk, UUID } from '@/lib/options';
+import { UUID } from '@/lib/options';
 import { createClient } from '@/lib/supabase/server';
+import { ukDate } from '@/lib/ukTime';
 
 // The class link (Google Classroom) and the attendance register on the batch page.
 // See Help/21-class-link-attendance.md and supabase/migrations/20261111000001_class_link_attendance.sql.
@@ -34,6 +35,9 @@ export async function saveClassLink(form: FormData) {
   if (pasted && !link) redirectWith(path, 'error', `That link can't be used. ${CLASS_LINK_HELP}`);
 
   const supabase = await createClient();
+  // A class the app created (Create Google Classroom) keeps its own link: disconnect it first.
+  const { data: created } = await supabase.from('batch_classrooms').select('batch_id').eq('batch_id', id).maybeSingle();
+  if (created) redirectWith(path, 'error', 'This batch\'s class was created by the app, which keeps its link up to date. Press Disconnect first to paste a different link.');
   // Who changed it and when is filled in by the database (batch_class_link_stamp).
   const { data, error } = await supabase.from('batches').update({ class_link: link }).eq('id', id).select('id');
   if (error || data.length === 0) {
@@ -59,7 +63,7 @@ export async function saveRegister(form: FormData) {
   const path = `/batches/${batchId}`;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(classDate)) redirectWith(path, 'error', 'Choose the class date.');
   const back = `${path}?class_date=${classDate}`;
-  if (classDate > todayInUk()) redirectWith(path, 'error', 'The register can\'t be taken for a date in the future.');
+  if (classDate > ukDate()) redirectWith(path, 'error', 'Attendance can\'t be taken for a date in the future.');
 
   const marks: { student_id: string; status: string; reason?: string }[] = [];
   for (const [key, value] of form.entries()) {
@@ -84,11 +88,11 @@ export async function saveRegister(form: FormData) {
   const { data: changed, error } = await supabase.rpc('save_register', { p_batch: batchId, p_date: classDate, p_marks: marks });
   if (error) {
     console.error('saveRegister failed:', error.message);
-    redirectWith(back, 'error', dbProblem(error, 'Could not save the register. Nothing was changed.'));
+    redirectWith(back, 'error', dbProblem(error, 'Could not save the attendance. Nothing was changed.'));
   }
 
   revalidatePath(path);
   revalidatePath('/batches');
-  redirectWith(back, 'ok', `Register saved for ${formatDate(classDate)}: `
+  redirectWith(back, 'ok', `Attendance saved for ${formatDate(classDate)}: `
     + (changed === 0 ? 'nothing needed changing.' : changed === 1 ? '1 entry changed.' : `${changed} entries changed.`));
 }

@@ -1,11 +1,12 @@
 import 'server-only';
+import { allowDriveFiles } from '@/lib/driveReceipts';
 import { findOrCreateFolder, trashFile, uploadFile } from '@/lib/google/drive';
 import { fileKind, MAX_BYTES } from './handin';
 
 // The homework sheet itself (the worksheet students work from), attached by staff.
 // Stored as file_links rows: owner_type 'homework_sheet', owner_id = the homework id.
 // The upload to Google Drive happens first; the database then records the homework and its files in one go
-// (set_homework, complete_topic), so a homework is never saved halfway.
+// (set_homework, complete_lesson), so a homework is never saved halfway.
 
 // One file_links row to record, as the database functions expect it.
 export type SheetFile = { provider: 'google_drive' | 'external_link'; external_id: string | null; url: string; label: string };
@@ -33,6 +34,8 @@ export async function prepareSheetFiles(form: FormData, blankTitle?: string): Pr
         const folder = await findOrCreateFolder('Homework sheets', root.id);
         const uploaded = await uploadFile(folder.id, file.name, kind.type, await file.arrayBuffer());
         out.uploaded.push(uploaded.id);
+        // A teacher's login may record this file (audit R1): the app uploaded it.
+        await allowDriveFiles([uploaded.id]);
         out.files.push({ provider: 'google_drive', external_id: uploaded.id, url: uploaded.webViewLink, label: file.name });
       } catch (e) {
         console.error('prepareSheetFiles upload failed:', e);

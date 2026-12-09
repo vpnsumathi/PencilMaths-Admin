@@ -6,11 +6,11 @@
 
 | | |
 |---|---|
-| **Last updated** | 25 October 2026 |
-| **Pages** | `/lesson-library` (admin), batch page › **Lesson plan**, student **My homework** |
-| **Database script** | `supabase/migrations/20261024000001_lesson_planner.sql` (Staging first, Prod at go-live) |
+| **Last updated** | 22 November 2026 (Deleting from the Lesson library, section 13) |
+| **Pages** | `/lesson-library` and `/lesson-library/<lesson>` (admin), batch page › **Lesson plan**, student **My homework** |
+| **Database script** | `supabase/migrations/20261024000001_lesson_planner.sql`; Lesson Tracker `20261119000001_lesson_tracker.sql`; deleting `20261125000001_lesson_library_delete.sql` (Staging first, Prod at go-live) |
 | **Source files** | `Lesson planner/Term Lesson Plan - Year 5.xlsx` and `Lesson planner/Year 5 Term 1 worksheets/` |
-| **Plan** | `plans/lesson-planner.md` in the Claude project |
+| **Plan** | `plans/lesson-planner.md` and `plans/lesson-tracker.md` in the Claude project |
 
 ---
 
@@ -27,6 +27,8 @@
 9. [Batch page layout](#9-batch-page-layout)
 10. [Change history](#10-change-history)
 11. [Later](#11-later)
+12. [Lesson Tracker: a date for every class](#12-lesson-tracker-a-date-for-every-class)
+13. [Deleting from the Lesson library](#13-deleting-from-the-lesson-library)
 
 ---
 
@@ -215,12 +217,198 @@ Every section heading is a header bar: soft purple tint, purple stripe on the le
 | 25 Oct 2026 | Homework section renamed **Upload Homework**; latest active homework open and highlighted; **📘 Homework** button |
 | 25 Oct 2026 | Section headings shown as header bars; class times **Save** button moved inside its box |
 | 25 Oct 2026 | **Give past homework** for students who joined late |
+| 5 Nov 2026 | Mark completed: a separate maximum mark for each ticked homework (`20261105000002_lesson_homework_marks.sql`) |
+| 18 Nov 2026 | **Lesson Tracker** (section 12): Class No. column, Set Lesson Tracker, Lesson plan with dates page, Excel download; removed lessons are kept as "removed from the plan" (`20261119000001_lesson_tracker.sql`) |
 
 ---
 
 ## 11. Later
 
-- Class numbers, dates, revisions, tests and reports from `Copy of Year 5 - LT - Model.xlsx`.
+- Revisions, tests and reports from `Copy of Year 5 - LT - Model.xlsx` (class numbers and dates are done: section 12).
+- Lesson Tracker: more holidays (half terms, bank holidays) if needed.
 - Email and WhatsApp messages when homework is sent or marked.
 - Other years and subjects: same spreadsheet layout, imported the same way.
-| 5 Nov 2026 | Mark completed: a separate maximum mark for each ticked homework (`20261105000002_lesson_homework_marks.sql`) |
+
+---
+
+## 12. Lesson Tracker: a date for every class
+
+An admin gives every class of a batch's lesson plan a date in one go. Teachers and staff then see, lesson by lesson, when it was planned and whether the class is early, on time, late or overdue.
+
+### 12.1 The spreadsheet: Class No.
+
+- Each Term sheet gets a **Class No.** column (anywhere in the heading row). Values like `Class 1`, `class 01` or `1`.
+- Lessons with the **same Class No.** are taught in one class and share one date.
+- A lesson with **no Class No.** gets no date and uses no class (for example extra revision rows).
+- Class numbers start again in each term. Import warns (but still imports) when a number goes backwards or skips (for example "no lesson has Class 2–3"); a value that isn't a number stops the import.
+- Import the spreadsheet again in the **Lesson library** as before. The message says how many lessons have a Class No. A lesson that is no longer in the spreadsheet is **not deleted**: it is marked *removed from the plan*, so a class that already worked on it keeps its progress and homework.
+
+### 12.2 Set Lesson Tracker (admins)
+
+Batch page › **Lesson plan with dates** › **Set Lesson Tracker** (it says **Reset Lesson Tracker** once set). For a new batch, **New batch** › **Create batch and set Lesson Tracker** (admins) creates the batch and opens this pop-up straight away.
+
+The batch must have **weekly class times**: without them the button is greyed out (and **Create batch and set Lesson Tracker** asks for at least one). Only the days of those class times can be ticked as teaching days; the app and the database both refuse any other day.
+
+1. **Start date**: always chosen by you. It starts as the batch's start date, with **Use that** / **Use today** shortcuts.
+2. **Teaching days**: the days of the batch's weekly class times, all ticked to begin with; untick one to leave it out.
+3. If the class has already completed some lessons, choose:
+   - **The whole year from the start date**: every class gets a date; the completed ones are compared with their dates (Early / On time / Late).
+   - **Only the classes not yet done**: completed classes are left out ("Done before the tracker"); the rest start from the start date.
+4. The **Preview** shows how many classes are planned, the first and last date, the holidays skipped, lessons with no Class No., and any classes that **don't fit before 21 July**. Saving is blocked while classes don't fit, unless you tick **Save anyway** (they stay without a date).
+5. **Set Lesson Tracker** saves it. **Remove tracker** (in the same pop-up) deletes the dates only; lessons, progress and homework stay.
+
+**Rules:** the first class is on the first ticked weekday on or after the start date; then one class per teaching day, Term 1 Class 1, 2, 3 … then Term 2 Class 1 …, with nothing skipped or repeated. No classes from **21 December to 1 January**, from **Maundy Thursday to Easter Sunday** (worked out for each year), or **from 21 July** (end of the school year). Dates show as **16-Nov-2026 Monday**.
+
+### 12.3 Seeing it
+
+| Where | Who | Shows |
+|---|---|---|
+| Batch page › header button **Lesson plan with dates** | Admins, office staff, the batch's teacher | The whole plan, every term: Module, Lesson Code, Lesson, Class No., Planned date, Status, Completed on, and a label: **Early by N days**, **On time**, **Late by N days**, **Overdue** (date passed, not completed), **Due today** |
+| Batch page › **Lesson plan** section | Same | The tracker summary line and a link to the page above; each lesson shows its class and planned date, and the label |
+| Student login › **Lesson Plan** tab (`/me/lesson-plan`; **Plan** on phones) | Students, and a family login for the child chosen in the top bar | Their own class's plan, one table per term: Module, Lesson, Planned date, Status, Completed on. A tab per subject when they are in more than one class. Before the tracker is set: the lessons without dates. A lesson removed from the plan shows only if the class worked on it |
+| **Download Excel** on the Lesson plan with dates page | Admins | Summary sheet, then one sheet per term in the template's layout (Module · Lesson Code · Lesson · Hw - 1 · Hw - 2 · Hw - 3 · Class No.) plus Planned date · Status · Completed on · Tracker. The dates are real Excel dates (`dd-mmm-yyyy dddd`), so they sort and filter |
+
+**Term tabs:** on the Lesson plan with dates page and the student Lesson Plan tab each term is a tab (**Term 1 4/31** = 4 of 31 lessons completed), so nobody has to scroll through the whole year. The page opens on the term of the class's next lesson; the address remembers the chosen tab (`?term=2`).
+
+**Colours:** a completed lesson is **green** when it was completed early or on its planned date, and **red** when it was completed after it (Late) or is Overdue. The same colours are used on the batch page and in the Excel file.
+
+If the lesson plan is imported again after the tracker was set and a class gained, lost or moved lessons, the page says *"The lesson plan changed after the tracker was set"* and marks those lessons; press **Reset Lesson Tracker**.
+
+### 12.4 Database (`20261119000001_lesson_tracker.sql`)
+
+| Part | Job |
+|---|---|
+| `lessons.class_no`, `lessons.active` | Class No. from the spreadsheet; `active = false` = removed from the plan |
+| `batch_trackers` | One per batch: start date, teaching days, plan (`whole_year` / `remaining`), who set it and when |
+| `batch_class_dates` | One row per class: term, Class No., `planned` / `unplaced` / `done_before`, date, and the lessons it held when set (to spot plan changes) |
+| `set_lesson_tracker(...)` | Admin only, one transaction. Rebuilds the class list from the plan itself and refuses anything that doesn't match it; checks every date is the right teaching day in order (not a holiday, not another weekday, not from 21 July); then replaces the old tracker. A refused save leaves the old tracker as it was |
+| `clear_lesson_tracker(batch)` | Admin only: removes the tracker |
+| `easter_sunday`, `lesson_tracker_days` | The same holiday rules as the app, so the database checks what the app worked out |
+| `import_lessons` | Now saves Class No. and marks missing lessons removed |
+| `my_lesson_plan()` | For the student's Lesson Plan tab: the plan, progress and dates of the classes the signed-in student is in now. Only their own classes (staff, teachers and other logins get an empty list); no homework codes or Drive files |
+| Rules | Staff read every tracker; a teacher reads only their own open batches'; nobody writes the tables directly |
+
+The pages work before the script is run: they hide the tracker and show "The database is not ready for the Lesson Tracker yet".
+
+### 12.5 Files
+
+| File | Job |
+|---|---|
+| `web/src/lib/lessons/tracker.ts` | Planner and holiday rules (no database), labels, reading a saved tracker. Tests: `tracker.test.ts` |
+| `web/src/lib/lessons/trackerData.ts` | Loads lessons, progress and tracker for a batch (three small queries side by side) |
+| `web/src/lib/lessons/trackerExcel.ts` | The Excel workbook (library `write-excel-file`). Tests: `trackerExcel.test.ts` read the file back |
+| `web/src/lib/lessons/plan.ts` | Reads the Class No. column |
+| `web/src/app/(portal)/batches/SetLessonTracker.tsx`, `trackerActions.ts` | The pop-up with preview, and the Save / Remove actions |
+| `web/src/app/(portal)/batches/[id]/lesson-tracker/page.tsx` | Lesson plan with dates page |
+| `web/src/app/(portal)/batches/[id]/lesson-tracker/excel/route.ts` | Download Excel |
+| `web/src/app/(portal)/batches/LessonPlanner.tsx`, `[id]/page.tsx` | Dates on the batch page, header button |
+| `web/src/app/(student)/me/lesson-plan/page.tsx`, `StudentNav.tsx` | Student **Lesson Plan** tab (rows worked out by `studentPlanRows` in `tracker.ts`) |
+| `Automation Testing/database/74-lesson-tracker.test.sql` | Database tests |
+
+Unit tests: `cd web && npm test` (about 6 seconds; also run by the GitHub check).
+
+### 12.6 How to test (Staging)
+
+| Do this | Expected |
+|---|---|
+| Run `20261119000001_lesson_tracker.sql` on Staging | Success |
+| New batch (admin) with no class times › **Create batch and set Lesson Tracker** | "Add at least one weekly class time…" |
+| New Maths Year 5 batch with Mon and Thu class times › **Create batch and set Lesson Tracker** | Batch created; Lesson plan with dates opens with Set Lesson Tracker already open, Mon and Thu ticked, other days greyed |
+| Lesson library › import the Year 5 sheet with the Class No. column | "… N lessons have a Class No."; the Class No. column filled in |
+| Maths Year 5 batch › **Lesson plan with dates** | Every term listed; "No Lesson Tracker yet" |
+| **Set Lesson Tracker**: start 16 Nov 2026, Mon + Thu | Preview: first class 16-Nov-2026 Monday, second 19-Nov-2026 Thursday; skips Christmas and Easter |
+| Save | "Lesson Tracker set: N classes from … to …"; lessons sharing a Class No. have the same date |
+| Look at 21 Dec 2026–1 Jan 2027 and 25–28 Mar 2027 | No class on those days |
+| Start a lesson and mark it completed after its date | "Late by N days"; before its date: "Early by N days" |
+| A lesson whose date has passed and isn't completed | "Overdue" |
+| Sign in as the batch's teacher | Header button and dates visible; no Set / Reset / Download buttons |
+| **Download Excel**, open in Excel (or LibreOffice) | Summary + Term sheets; Planned date shows like 16-Nov-2026 Monday and sorts as a date; header row stays in view |
+| Remove a lesson from the spreadsheet and import again | "1 removed"; the lesson greyed "(removed from the plan)"; "The lesson plan changed …" on the tracker page |
+| **Reset Lesson Tracker** › **Remove tracker** | Dates gone; lesson progress unchanged |
+| Student login (in that batch) › **Lesson Plan** | Every term, Module / Lesson / Planned date / Status / Completed on; Completed green on or before its date, red after it |
+| Student in a batch without a tracker | The lessons, with "Planned dates will appear here once your teacher has planned the year" |
+| Student in two subjects | A tab per subject |
+| Student not in any class | "You aren't in a class yet…" |
+| Family login › switch child | The other child's class plan |
+
+---
+
+## 13. Deleting from the Lesson library
+
+Admins can delete a lesson, a single homework code, a worksheet, or a whole subject + year plan. **The rule: history wins.**
+Something can be deleted only while no class has used it, so no class, student, mark or report ever loses what it had.
+
+### 13.1 What counts as "used"
+
+| A lesson is used when… | Where it shows |
+|---|---|
+| a class has **started or completed** it (a lesson moved back to Not started doesn't count) | batch page › Lesson plan |
+| one of its homework codes has been **sent** to a class, open or closed | Homework, Homework Tracker, students' My homework |
+| a **class note** is about it | class notes |
+| a **Lesson Tracker** has it in its saved dates | Lesson plan with dates, Dashboard "Lesson Tracker behind", student home |
+| the **AI question bank** has worked on one of its worksheets (only where the AI scripts have run) | question bank |
+
+A used lesson stays. To take it out of the plan, leave it out of the spreadsheet and import again: it shows as
+"Removed from the plan" and keeps its history (as before).
+
+### 13.2 What an admin can do
+
+| Where | Button | When it shows | What happens |
+|---|---|---|---|
+| Lesson library › click a lesson's **code** | (opens the lesson's page) | always | Its homework codes, worksheets, which classes they were sent to, and **Where classes have used it** |
+| Lesson page › a homework row | **Remove worksheet** | the code has a worksheet | The worksheet comes off the code. Homework already sent keeps its own link, so it still opens and the file stays in Drive; otherwise the file goes to the Google Drive bin. Upload a new one before sending the code again |
+| Lesson page › a homework row | **Delete code** | the code was never sent | The homework code goes; its worksheet goes to the Drive bin |
+| Lesson page › bottom | **Delete lesson** | no class has used the lesson | The lesson and its homework codes go; worksheets nothing else uses go to the Drive bin. When the lesson is used, this box says why instead |
+| Lesson library › bottom | **Delete plan** (tick the box first) | no lesson of that subject + year has been used | Every term of that plan goes. When some are used, the box says how many and which classes |
+| Lesson library › **Upload worksheets** | (upload again) | — | The new file replaces the old one; the old file now goes to the Drive bin unless sent homework still uses it |
+| Lesson library › **Import** | (import again) | — | An **emptied Hw cell** now removes that homework code if it was never sent. A **sent** code is kept, also when its cell now says another code (renaming it made the Homework Tracker and "already sent" show the new code for homework that went out under the old one). The message lists both |
+
+Good to know:
+- A deleted lesson or code that is **still in the spreadsheet** comes back at the next import (as new, with no worksheet).
+- Files go to the **Google Drive bin**, where they can be restored for 30 days. A file the app can't move (made under
+  another Google connection, or already gone) is counted in the message and stays in Drive › PencilMaths › Homework library.
+- Each delete is checked again by the database at the moment it happens, so a page left open can't delete a lesson a
+  teacher has just completed. If a teacher completes the lesson at the very same moment, one of the two waits for the
+  other: either the delete is refused, or Mark completed says "Could not complete the lesson. Nothing was sent."
+- Only admins see these pages and buttons; the database refuses anyone else.
+
+### 13.3 Database (`20261125000001_lesson_library_delete.sql`)
+
+| Function | Does |
+|---|---|
+| `lesson_usage(lesson ids)` | Per lesson: progress, every homework code with the classes it was sent to, class notes, Lesson Trackers, and `used` |
+| `delete_lesson(lesson)`, `delete_lesson_homework(code)`, `delete_lesson_plan(subject, year)` | Delete when unused; otherwise return the usage and change nothing |
+| `remove_lesson_worksheet(code)` | Takes the worksheet off |
+| `lesson_files_unused(file ids)` | Of these Drive files, the ones nothing points at any more (no homework file link, no library worksheet) |
+| `import_lessons(...)` | As before, plus the emptied-cell and sent-code rules above |
+
+Each returns `bin`: the Drive files nothing uses any more; the app moves them to the Drive bin (`trashFiles` in
+`lib/google/drive.ts`). Two new indexes (`homework_sheets(lesson_homework_id)`, `batch_lessons(lesson_id)`) keep the checks fast.
+Run after `20261124000001_homework_tracker_teachers.sql`; safe to run twice. Before it runs, the lesson page says
+"Not set up yet" and shows no delete buttons; importing and uploading work as before.
+
+### 13.4 Files
+
+| File | What it does |
+|---|---|
+| `web/src/app/(portal)/lesson-library/[id]/page.tsx` | The lesson's page: homework, usage, Remove worksheet / Delete code / Delete lesson |
+| `web/src/app/(portal)/lesson-library/page.tsx` | Code links and **Delete plan** |
+| `web/src/app/(portal)/lesson-library/actions.ts` | `deleteLesson`, `deleteLessonHomework`, `removeWorksheet`, `deleteLessonPlan`; import and upload bin unused files |
+| `web/src/lib/lessons/library.ts` (+ `library.test.ts`) | The "why it can't be deleted" lines and message wording |
+| `Automation Testing/database/81-lesson-library-delete.test.sql` | 47 database checks |
+
+### 13.5 How to test (Staging)
+
+| Do this | Expected |
+|---|---|
+| Run `20261125000001_lesson_library_delete.sql` on Staging | Success |
+| Lesson library › click a lesson code no class has used | "No class has used this lesson yet."; **Delete lesson** at the bottom |
+| **Delete lesson** › OK | Back on the library: "Deleted … N worksheet files moved to the Google Drive bin." The files are in Drive's Bin |
+| Open a lesson a batch has completed | Where classes have used it lists the batch; the bottom box explains why it can't be deleted; no Delete lesson |
+| Same lesson › **Remove worksheet** on a sent code | "The file stays in Google Drive because homework already sent uses it"; the batch's homework still opens the worksheet |
+| A code never sent › **Delete code** | "Deleted homework code …" |
+| Library bottom, a plan a batch has used | "can't be deleted: N of M lessons have been used by B-…" |
+| A plan nobody used (e.g. import a test year) › tick › **Delete plan** | "Deleted the … plan: N lessons and M homework codes." The plan is gone from the list |
+| Empty an Hw cell of an unsent code in the spreadsheet › import | "1 homework code with an empty cell was removed." |
+| Change a sent code in the spreadsheet › import | "Kept because already sent: …"; the library still shows the old code |
+| Office (non-admin) login › open `/lesson-library/<id>` | Sent to the dashboard |

@@ -63,6 +63,13 @@ insert into batches (id, code, subject_id, year_group, teacher_id, capacity, sta
   ('40000000-0000-0000-0000-000000000001', 'TB-1', 'maths', 5, '10000000-0000-0000-0000-000000000001', 4, current_date - 60),
   ('40000000-0000-0000-0000-000000000002', 'TB-2', 'maths', 5, '10000000-0000-0000-0000-000000000002', 6, current_date - 60),
   ('40000000-0000-0000-0000-000000000003', 'TB-3', 'science', 5, '10000000-0000-0000-0000-000000000001', 6, current_date - 300);
+-- Old curriculum topics (retired 23 Nov 2026, guide 32 R14): new batches no longer get them, but older batches keep
+-- theirs as history, so two are made here by hand for TB-1 and one for TB-2.
+insert into batch_topics (batch_id, position, name, status, completed_on) values
+  ('40000000-0000-0000-0000-000000000001', 1, 'Place value and rounding', 'complete', '2026-09-20'),
+  ('40000000-0000-0000-0000-000000000001', 2, 'Negative numbers', 'not_started', null),
+  ('40000000-0000-0000-0000-000000000002', 1, 'Place value and rounding', 'not_started', null);
+
 insert into batch_slots (batch_id, weekday, start_time) values
   ('40000000-0000-0000-0000-000000000001', 1, '16:00'),
   ('40000000-0000-0000-0000-000000000002', 1, '16:00'),

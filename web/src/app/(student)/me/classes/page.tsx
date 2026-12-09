@@ -6,6 +6,8 @@ import { WEEKDAYS, yearLabel } from '@/lib/options';
 import styles from '../../student.module.css';
 import { type Dashboard, nextClass } from '../dashboard';
 import { getMyDashboard } from '../myDashboard';
+import { getMyExtras } from '../myExtras';
+import { ExtraClasses } from './ExtraClasses';
 import { JoinClassButton } from './JoinClassButton';
 
 export const metadata = { title: 'My classes' };
@@ -18,7 +20,10 @@ const shortDate = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 
 export default async function MyClasses({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   // The same answer the layout already asked for (cached), so no second call.
-  const me = (await getMyDashboard()) as Dashboard; // the layout has already checked this is a student
+  const [me, extras] = await Promise.all([
+    getMyDashboard() as Promise<Dashboard>, // the layout has already checked this is a student
+    getMyExtras(),
+  ]);
 
   return (
     <>
@@ -43,6 +48,8 @@ export default async function MyClasses({ searchParams }: { searchParams: Promis
                     {c.batch_code ? `Class ${c.batch_code}` : 'Class not chosen yet'}
                   </h2>
                   <p className={styles.muted}>Teacher: <strong className={styles.strong}>{c.teacher ?? 'To be confirmed'}</strong></p>
+                  {/* On phones the Lesson plan isn't in the bottom tab bar, so each class links to its own. */}
+                  <Link href={`/me/lesson-plan?subject=${encodeURIComponent(c.subject)}`} className={styles.planLink}>Lesson plan →</Link>
                 </div>
                 <div className={styles.pills}>
                   {now && <p className={`${styles.nextPill} ${styles.nowPill}`}>{now.label}</p>}
@@ -59,7 +66,7 @@ export default async function MyClasses({ searchParams }: { searchParams: Promis
                       <>
                         <p className={styles.checkInTimes}>
                           <strong>Check in:</strong>{' '}
-                          {c.times.map((t) => `${WEEKDAYS[t.weekday].slice(0, 3)} ${shiftTime(t.start_time, -w.before_minutes)}–${shiftTime(t.start_time, w.after_minutes)}`).join(' · ')}
+                          {c.times.map((t) => `${WEEKDAYS[t.weekday].slice(0, 3)} ${formatTime(shiftTime(t.start_time, -w.before_minutes))}–${formatTime(shiftTime(t.start_time, w.after_minutes))}`).join(' · ')}
                         </p>
                         <p className={styles.muted}>Late after {w.late_minutes} minutes. At other times the button just opens your class.</p>
                       </>
@@ -105,9 +112,9 @@ export default async function MyClasses({ searchParams }: { searchParams: Promis
                 <Link href="/me/homework" className={`${styles.stat} ${styles.statLinkable}`}>
                   <span className={styles.statLabel}>Homework</span>
                   <span className={`${styles.statBig} ${c.to_do > 0 ? styles.overdue : styles.marked}`}>
-                    {c.to_do > 0 ? c.to_do : '✓'}<span className={styles.statOf}>{c.to_do > 0 ? ' to hand in' : ' all handed in'}</span>
+                    {c.to_do > 0 ? c.to_do : '✓'}<span className={styles.statOf}>{c.to_do > 0 ? ' to submit' : ' all submitted'}</span>
                   </span>
-                  <span className={styles.statSub}>{c.marked > 0 ? `${c.marked} marked` : 'Nothing marked yet'}</span>
+                  <span className={styles.statSub}>{c.marked > 0 ? `${c.marked} corrected` : 'Nothing corrected yet'}</span>
                   <span className={styles.tileLink}>Open My homework →</span>
                 </Link>
               </div>
@@ -115,6 +122,9 @@ export default async function MyClasses({ searchParams }: { searchParams: Promis
           );
         })}
       </div>
+
+      {/* One-off classes such as catch-ups (guide 24), with their own attendance line. */}
+      {extras && <ExtraClasses data={extras} />}
     </>
   );
 }

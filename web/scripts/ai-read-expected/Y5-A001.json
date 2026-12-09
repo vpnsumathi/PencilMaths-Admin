@@ -1,0 +1,24 @@
+{
+  "note": "Y5-A001 Digits and their places. Correct answers checked by hand (8 Dec 2026). Each entry lists the answers a teacher accepts; 3a is open to argument.",
+  "questions": [
+    { "label": "1", "accept": ["400,000", "400000"] },
+    { "label": "2a", "accept": ["ten thousands", "ten thousands place", "ten thousand"] },
+    { "label": "2b", "accept": ["30,000", "30000"] },
+    { "label": "3a", "accept": ["true"] },
+    { "label": "3b", "accept": ["true"] },
+    { "label": "4", "accept": ["93,670", "93670"] },
+    { "label": "5", "accept": ["72,851", "72851"] },
+    { "label": "6a", "accept": ["false"] },
+    { "label": "6b", "accept": ["true"] },
+    { "label": "7a", "accept": ["d", "d) 2000", "2000", "2,000"] },
+    { "label": "7b", "accept": ["c", "c) 20,000", "20,000", "20000"] },
+    { "label": "7c", "accept": ["a", "a) 200", "200"] },
+    { "label": "7d", "accept": ["e", "e) 2", "2"] },
+    { "label": "7e", "accept": ["b", "b) 20", "20"] },
+    { "label": "8a", "accept": ["57,821", "57821"] },
+    { "label": "8b", "accept": ["42,095", "42095"] },
+    { "label": "8c", "accept": ["36,159", "36159"] },
+    { "label": "9", "accept": ["a", "a) 245,000", "245,000", "245000"] },
+    { "label": "10", "accept": ["199,523", "199523"] }
+  ]
+}

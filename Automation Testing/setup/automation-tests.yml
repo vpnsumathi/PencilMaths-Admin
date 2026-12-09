@@ -61,6 +61,8 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - name: Type check
         run: npx tsc --noEmit
+      - name: Unit tests (Lesson Tracker dates, Excel export)
+        run: npm test
       - name: Lint
         run: npm run lint
       - name: Build

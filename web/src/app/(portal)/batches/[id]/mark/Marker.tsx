@@ -1,11 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PDFPageProxy } from 'pdfjs-dist';
 import ui from '@/components/ui.module.css';
 import { FocusMessage } from '@/components/FocusMessage';
+import { MAX_MARK } from '@/lib/options';
 import { finishMarking, saveMarkingDraft, startMarkedUpload, uploadMarkedViaServer } from './actions';
+import { AiCheckPanel, type Review } from './AiCheckPanel';
+import type { AiPanelData } from './aiPanel';
 import { asPdf, drawMarks, HIGHLIGHT, markAt, markedPdf, type Drawings, type Mark, type PageView } from './marks';
 import styles from './marker.module.css';
 
@@ -38,13 +41,14 @@ type Props = {
   marked: boolean;
   saved: { drawings: Drawings; at: number } | null; // marks saved before, to carry on from
   unsent: boolean; // saved with Save & close, not sent to the student yet
+  ai?: AiPanelData | null; // the AI check panel, for Lesson library homework (Help/AI/12-ai-marking.md)
 };
 
 // The marking page's working part: shows each page of the hand-in with a layer on top to draw on.
 // Marks are kept in this browser as you go (so a closed tab or lost connection doesn't lose them),
 // and Save & send writes them into the PDF, which becomes the student's corrected sheet.
 // Save & close keeps that PDF unsent, to be sent later from the batch page.
-export function Marker({ ids, file, maxMark, mark, marked, saved, unsent }: Props) {
+export function Marker({ ids, file, maxMark, mark, marked, saved, unsent, ai }: Props) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'unsupported' | 'failed'>('loading');
   const [pages, setPages] = useState<{ view: PageView; aspect: number }[]>([]);
   const [marks, setMarks] = useState<Mark[]>(saved?.drawings.marks ?? []);
@@ -54,10 +58,19 @@ export function Marker({ ids, file, maxMark, mark, marked, saved, unsent }: Prop
   const [colour, setColour] = useState(COLOURS[0][0]);
   const [thick, setThick] = useState(false);
   const [markValue, setMarkValue] = useState(mark?.toString() ?? '');
+  // The Mark box fills in from the AI check's total, and follows it as lines change, until the teacher types a mark
+  // themselves. A mark already given (or saved unsent) is never replaced by it.
+  const markTyped = useRef(mark !== null);
+  const fillMark = useCallback((m: number | null) => {
+    if (!markTyped.current) setMarkValue(m === null ? '' : String(m));
+  }, []);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [restored, setRestored] = useState(false);
   const [dirty, setDirty] = useState(false);
+  // The AI check lines the teacher approved, saved with the marked sheet (null: leave them as they are).
+  const review = useRef<Review | null>(null);
+  const keepReview = useCallback((r: Review | null) => { review.current = r; }, []);
 
   const pdfBytes = useRef<ArrayBuffer | null>(null);
   const pdfPages = useRef<PDFPageProxy[]>([]);
@@ -277,7 +290,7 @@ export function Marker({ ids, file, maxMark, mark, marked, saved, unsent }: Prop
       }
 
       setBusy('Saving…');
-      const saved = { mark: markNumber, driveFileId, name, sourceFileId: file.id, drawings: { v: 1 as const, marks } };
+      const saved = { mark: markNumber, driveFileId, name, sourceFileId: file.id, drawings: { v: 1 as const, marks }, review: review.current };
       const done = sending ? await finishMarking(ids, saved) : await saveMarkingDraft(ids, saved);
       if (!done.ok) throw new Problem(done.error);
       try { localStorage.removeItem(storageKey); } catch { /* nothing kept */ }
@@ -362,8 +375,8 @@ export function Marker({ ids, file, maxMark, mark, marked, saved, unsent }: Prop
         <div className={`${styles.group} ${styles.send}`}>
           <label className={styles.markLabel}>
             Mark
-            <input type="number" min={0} max={maxMark ?? undefined} step="0.5" value={markValue}
-              onChange={(e) => setMarkValue(e.target.value)} className={ui.input} style={{ width: 80 }} />
+            <input type="number" min={0} max={maxMark ?? MAX_MARK} step="0.5" value={markValue}
+              onChange={(e) => { markTyped.current = true; setMarkValue(e.target.value); }} className={ui.input} style={{ width: 80 }} />
             {maxMark !== null && <span className={ui.muted}>/ {maxMark}</span>}
           </label>
           <button type="button" className={ui.button} onClick={() => save(false)} disabled={!!busy}
@@ -392,6 +405,12 @@ export function Marker({ ids, file, maxMark, mark, marked, saved, unsent }: Prop
           {message.text}{' '}
           {message.ok && <Link href={`/batches/${ids.batchId}#homework`} className={ui.link}>Back to the batch</Link>}
         </FocusMessage>
+      )}
+
+      {ai && (
+        <AiCheckPanel key={`${ai.check?.id ?? 'none'}-${ai.check?.state ?? ''}`} data={ai} ids={ids}
+          onReview={keepReview} onTotal={fillMark}
+          onUseMark={(m) => { markTyped.current = false; setMarkValue(String(m)); }} />
       )}
 
       <p className={styles.extra}>

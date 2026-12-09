@@ -1,5 +1,4 @@
 import { Alerts } from '@/components/Alerts';
-import Link from 'next/link';
 import { CreatedModified } from '@/components/CreatedModified';
 import { ChevronDownIcon, ChevronUpIcon } from '@/components/icons';
 import { requireAdmin } from '@/lib/auth';
@@ -14,10 +13,10 @@ export default async function SubjectsPage({ searchParams }: Props) {
   const { ok, error: problem } = await searchParams;
   const { supabase } = await requireAdmin();
 
-  // curriculum_topics(count) counts each subject's topics in the same query.
+  // Lesson plans live in the Lesson library (the old curriculum topics were retired on 23 Nov 2026, guide 32 R14).
   const { data: subjects, error } = await supabase
     .from('subjects')
-    .select('id, name, active, created_at, updated_at, curriculum_topics(count)')
+    .select('id, name, active, created_at, updated_at')
     .order('sort')
     .order('name');
   if (error) throw error;
@@ -37,7 +36,7 @@ export default async function SubjectsPage({ searchParams }: Props) {
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
-            <tr><th>Order</th><th>Name</th><th>Curriculum</th><th>Status</th><th>Created / modified</th><th></th></tr>
+            <tr><th>Order</th><th>Name</th><th>Status</th><th>Created / modified</th><th></th></tr>
           </thead>
           <tbody>
             {subjects.map((s, i) => (
@@ -54,11 +53,6 @@ export default async function SubjectsPage({ searchParams }: Props) {
                     <input name="name" defaultValue={s.name} required className={styles.input} aria-label={`Name of ${s.name}`} />
                     <button className={styles.button}>Save</button>
                   </form>
-                </td>
-                <td>
-                  <Link href={`/subjects/${s.id}`} className={styles.link}>
-                    {s.curriculum_topics[0]?.count ?? 0} topics →
-                  </Link>
                 </td>
                 <td>
                   <span className={s.active ? styles.active : styles.inactive}>{s.active ? 'On' : 'Off'}</span>

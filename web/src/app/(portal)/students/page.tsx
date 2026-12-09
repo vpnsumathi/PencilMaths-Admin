@@ -6,8 +6,10 @@ import ui from '@/components/ui.module.css';
 import { isTeacher } from '@/lib/auth';
 import { formatPercent } from '@/lib/format';
 import { STUDENT_STATUSES, yearShort } from '@/lib/options';
+import { fetchAll, MAX_ROWS } from '@/lib/supabase/fetchAll';
 import { createClient } from '@/lib/supabase/server';
 import { MissingFolders } from './MissingFolders';
+import { StudentCharts } from './StudentCharts';
 
 export const metadata = { title: 'Students' };
 
@@ -16,23 +18,28 @@ type Props = { searchParams: Promise<{ ok?: string; error?: string; q?: string; 
 export default async function StudentsPage({ searchParams }: Props) {
   const { ok, error: problem, q = '', status = '' } = await searchParams;
   const supabase = await createClient();
-  // student_list is a database view: each student with subjects, teachers, batches and their 28-day stats.
-  let query = supabase
-    .from('student_list')
-    .select('id, code, first_name, last_name, year_group, status, subjects, teachers, batches, missing_teacher, missing_batch, attendance_pct, homework_pct, created_at, updated_at')
-    .order('last_name')
-    .order('first_name');
-  // Default view hides students who have left.
-  query = status in STUDENT_STATUSES ? query.eq('status', status) : query.neq('status', 'left');
   // Keep only letters, numbers, spaces, hyphens and apostrophes, so the search can't break the filter.
   const search = q.replace(/[^\p{L}\p{N}\s'-]/gu, '').trim();
-  if (search) query = query.or(`first_name.ilike.%${search}%,last_name.ilike.%${search}%,code.ilike.%${search}%`);
+  // student_list is a database view: each student with subjects, teachers, batches and their 28-day stats.
+  // Read in pages of 1,000 (fetchAll), so the list and charts stay complete past 1,000 students (audit R3).
+  const listPage = (from: number, to: number) => {
+    let query = supabase
+      .from('student_list')
+      .select('id, code, first_name, last_name, year_group, status, subject_ids, subjects, teachers, batches, missing_teacher, missing_batch, attendance_pct, homework_pct, created_at, updated_at')
+      .order('last_name')
+      .order('first_name')
+      .order('id');
+    // Default view hides students who have left.
+    query = status in STUDENT_STATUSES ? query.eq('status', status) : query.neq('status', 'left');
+    if (search) query = query.or(`first_name.ilike.%${search}%,last_name.ilike.%${search}%,code.ilike.%${search}%`);
+    return query.range(from, to);
+  };
 
   // Teachers only get the students in their own batches back (database rules), and can't add students.
   // Who is looking is worked out at the same time as the list loads, not before it.
   // Current students with no Google Drive folder (they can't hand in homework): students with no matching
   // file_links row. Teachers can't read student folders, so this is only used for staff.
-  const missingQuery = supabase
+  const missingPage = (from: number, to: number) => supabase
     .from('students')
     .select('id, first_name, last_name, file_links!left(id)')
     .neq('status', 'left')
@@ -40,8 +47,12 @@ export default async function StudentsPage({ searchParams }: Props) {
     .eq('file_links.provider', 'google_drive')
     .is('file_links', null)
     .order('last_name')
-    .order('first_name');
-  const [teacher, { data: students, error }, { data: missingRows, error: missingError }] = await Promise.all([isTeacher(), query, missingQuery]);
+    .order('first_name')
+    .order('id')
+    .range(from, to);
+  const [teacher, { data: students, error, truncated }, { data: missingRows, error: missingError }, { data: subjects }] = await Promise.all([
+    isTeacher(), fetchAll(listPage), fetchAll(missingPage), supabase.from('subjects').select('id, name').order('sort'),
+  ]);
   if (error) throw error;
   if (missingError) console.error('Students without a Drive folder could not be listed:', missingError.message);
   const missing = teacher ? [] : (missingRows ?? []).map((s) => ({ id: s.id, name: `${s.first_name} ${s.last_name ?? ''}`.trim() }));
@@ -55,6 +66,7 @@ export default async function StudentsPage({ searchParams }: Props) {
       </div>
       <Alerts ok={ok} problem={problem} />
       {missing.length > 0 && <MissingFolders students={missing} />}
+      {truncated && <p className={ui.muted}>Showing the first {MAX_ROWS.toLocaleString('en-GB')} students. Search or filter to find others.</p>}
 
       {/* A GET form: submitting it puts ?q=…&status=… in the address, which this page reads. */}
       <form className={ui.filters}>
@@ -99,6 +111,7 @@ export default async function StudentsPage({ searchParams }: Props) {
           </table>
         </div>
       )}
+      <StudentCharts students={students} subjects={subjects ?? []} />
     </>
   );
 }

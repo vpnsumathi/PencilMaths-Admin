@@ -50,17 +50,26 @@ with changed as (
   update homework_results set status = 'marked', mark = 1
   where sheet_id = '70000000-0000-0000-0000-000000000002' returning 1)
 select tests.eq(count(*), 0::bigint, 'A teacher can''t mark another teacher''s students') from changed;
+-- The app writes a receipt for a Drive file it uploaded or checked for the teacher (guide 32, R1; test 82).
+select tests.as_owner();
+-- The receipts below also let the checks that follow reach the row-level security rules.
+insert into drive_file_receipts (file_id, user_id, student_id)
+select f, user_id, s::uuid from tests.people, (values
+  ('drv-sam-marked-c1', '30000000-0000-0000-0000-000000000001'), ('drv-lee-marked-c2', '30000000-0000-0000-0000-000000000003'),
+  ('drv-max-folder-x1', null)) v(f, s)
+where name = 'teacher1';
+select tests.as('teacher1');
 select tests.lives($$insert into file_links (owner_type, owner_id, student_id, provider, external_id, label)
-  values ('homework_correction', '70000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 'google_drive', 'c1', 'sam-marked.pdf')$$,
+  values ('homework_correction', '70000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 'google_drive', 'drv-sam-marked-c1', 'sam-marked.pdf')$$,
   'A teacher can add a corrected sheet for their own student');
 select tests.throws($$insert into file_links (owner_type, owner_id, student_id, provider, external_id, label)
-  values ('homework_correction', '70000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000003', 'google_drive', 'c2', 'lee.pdf')$$,
+  values ('homework_correction', '70000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000003', 'google_drive', 'drv-lee-marked-c2', 'lee.pdf')$$,
   'row-level security', 'A teacher can''t add a corrected sheet in another teacher''s batch');
 select tests.throws($$insert into file_links (owner_type, owner_id, student_id, provider, external_id, label)
-  values ('homework_correction', '70000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000003', 'google_drive', 'c3', 'lee.pdf')$$,
+  values ('homework_correction', '70000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000003', 'google_drive', 'drv-lee-marked-c2', 'lee.pdf')$$,
   'row-level security', 'A teacher can''t add a corrected sheet for a student who isn''t in their batch');
 select tests.throws($$insert into file_links (owner_type, owner_id, student_id, provider, external_id)
-  values ('student_folder', '30000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000004', 'google_drive', 'x')$$,
+  values ('student_folder', '30000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000004', 'google_drive', 'drv-max-folder-x1')$$,
   'row-level security', 'A teacher can''t add or change a student''s Drive folder');
 with gone as (delete from file_links where id = '80000000-0000-0000-0000-000000000002' returning 1)
 select tests.eq(count(*), 0::bigint, 'A teacher can''t remove another batch''s worksheet') from gone;

@@ -1,3 +1,4 @@
+import { Section } from '@/components/Section';
 import ui from '@/components/ui.module.css';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
@@ -28,13 +29,17 @@ export async function PortalAccess({ studentId, authUserId, suggestedEmail }: {
       .eq('auth_user_id', authUserId).neq('id', studentId).order('first_name')
     : { data: [] };
 
+  // A section that starts closed (since 8 Dec 2026); the summary says where the login stands.
+  const summary = login === null ? 'No login yet'
+    : login === 'unknown' ? 'Has a login'
+    : login.accepted ? `Can sign in as ${login.email}` : `Invite sent to ${login.email}, not accepted yet`;
+
   return (
-    <section className={ui.card} style={{ marginBottom: 16, maxWidth: 900 }}>
-      <h2>Student login</h2>
+    <Section id="login" title="Student login" summary={summary}>
       {login === null ? (
         <form action={givePortalAccess}>
           <p className={ui.hint}>
-            The student signs in to see their classes and homework, and can hand in homework. Use an email the family checks.
+            The student signs in to see their classes and homework, and can submit homework. Use an email the family checks.
             For brothers and sisters, use the same email: one login opens all of them.
           </p>
           <input type="hidden" name="id" value={studentId} />
@@ -74,6 +79,6 @@ export async function PortalAccess({ studentId, authUserId, suggestedEmail }: {
           </div>
         </>
       )}
-    </section>
+    </Section>
   );
 }
