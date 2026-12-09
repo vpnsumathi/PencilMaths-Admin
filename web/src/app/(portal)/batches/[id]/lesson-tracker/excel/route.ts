@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { getViewer } from '@/lib/auth';
 import { LESSON_STATUS, loadPlanWithDates, type PlanLessonRow } from '@/lib/lessons/trackerData';
 import { trackerWorkbook } from '@/lib/lessons/trackerExcel';
-import { todayInUk, UUID, yearLabel } from '@/lib/options';
+import { UUID, yearLabel } from '@/lib/options';
 import { createClient } from '@/lib/supabase/server';
+import { ukDate } from '@/lib/ukTime';
 
 type Row = PlanLessonRow & { lesson_homework: { slot: number; code: string }[] | null };
 
@@ -17,7 +18,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const supabase = await createClient();
   const { data: batch } = await supabase.from('batches').select('id, code, subject_id, year_group, subjects(name)').eq('id', id).maybeSingle();
   if (!batch) return new NextResponse('Batch not found.', { status: 404 });
-  const today = todayInUk();
+  const today = ukDate(); // UK date (lib/ukTime.ts replaced todayInUk on 24 Nov 2026)
   const { tracker, lessons, summary } = await loadPlanWithDates<Row>(supabase, batch, today, 'lesson_homework(slot, code)');
   if (!tracker) return new NextResponse('This batch has no Lesson Tracker yet.', { status: 404 });
 
