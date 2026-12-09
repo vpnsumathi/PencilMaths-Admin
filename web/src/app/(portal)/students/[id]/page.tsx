@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { Alerts } from '@/components/Alerts';
+import { Section } from '@/components/Section';
+import { SectionNav, type SectionLink } from '@/components/SectionNav';
 import { StatusBadge } from '@/components/StatusBadge';
 import ui from '@/components/ui.module.css';
 import { isTeacher } from '@/lib/auth';
@@ -15,6 +17,7 @@ import { ExtraClassesCard } from '../ExtraClassesCard';
 import { HandInLink } from '../HandInLink';
 import { MessagesCard } from '../MessagesCard';
 import { PortalAccess } from '../PortalAccess';
+import { PracticeAreasCard } from '../PracticeAreasCard';
 import { StudentNotesCard } from '../StudentNotesCard';
 import { loadStudentFormOptions, StudentForm, type Enrolment, type Guardian, type Student } from '../StudentForm';
 
@@ -62,6 +65,23 @@ export default async function StudentPage({ params, searchParams }: Props) {
     loadAttendance(id, period),
   ]);
 
+  // The student's own details come first and start open (since 9 Dec 2026); every other section starts closed, so the
+  // page opens short: press a section, use the bar under the title, or Expand all. Each section remembers being opened
+  // or closed for the rest of the visit.
+  const sections: SectionLink[] = [
+    { id: 'details', label: 'Student' },
+    { id: 'guardian', label: 'Parent or guardian' },
+    { id: 'subjects', label: 'Subjects' },
+    { id: 'folder', label: 'Folder' },
+    ...(student.status !== 'left' ? [{ id: 'homework-link', label: 'Homework link' }] : []),
+    ...(student.status !== 'left' || student.auth_user_id ? [{ id: 'login', label: 'Login' }] : []),
+    { id: 'attendance', label: 'Attendance' },
+    { id: 'extra-classes', label: 'Extra classes' },
+    { id: 'notes', label: 'Notes' },
+    { id: 'practice', label: 'Areas to practise' },
+    { id: 'messages', label: 'Messages' },
+  ];
+
   return (
     <>
       <Link href="/students" className={ui.back}>← All students</Link>
@@ -79,6 +99,9 @@ export default async function StudentPage({ params, searchParams }: Props) {
         </div>
       </div>
       <Alerts ok={ok} problem={problem} />
+      <SectionNav links={sections} />
+      <div style={{ maxWidth: 900 }}>
+      {/* Kept open: it asks for something to be done. */}
       {folder?.provider !== 'google_drive' && (
         <form action={createDriveFolder} className={ui.card} style={{ marginBottom: 16, maxWidth: 900 }}>
           <input type="hidden" name="id" value={student.id} />
@@ -86,6 +109,14 @@ export default async function StudentPage({ params, searchParams }: Props) {
           <button className={ui.primaryButton}>Create Drive folder</button>
         </form>
       )}
+      {/* The student's details, parent, subjects and folder (one form, Save changes under it): first, Student open. */}
+      <StudentForm
+        student={student as Student}
+        guardian={guardian as Guardian | null}
+        enrolments={(enrolments ?? []) as Enrolment[]}
+        folder={folder}
+        options={options}
+      />
       {student.status !== 'left' && (
         <HandInLink
           studentId={student.id}
@@ -106,17 +137,15 @@ export default async function StudentPage({ params, searchParams }: Props) {
       <Suspense fallback={null}>
         <StudentNotesCard studentId={student.id} firstName={student.first_name} teacher={false} />
       </Suspense>
+      {/* Possible areas to practise (AI plan Part 3, Help/AI/07): loads on its own too. */}
+      <Suspense fallback={null}>
+        <PracticeAreasCard studentId={student.id} firstName={student.first_name} />
+      </Suspense>
       {/* Messages with this student (guide 29), staff only: loads on its own too. */}
       <Suspense fallback={null}>
         <MessagesCard studentId={student.id} firstName={student.first_name} />
       </Suspense>
-      <StudentForm
-        student={student as Student}
-        guardian={guardian as Guardian | null}
-        enrolments={(enrolments ?? []) as Enrolment[]}
-        folder={folder}
-        options={options}
-      />
+      </div>
     </>
   );
 }
@@ -144,6 +173,15 @@ async function TeacherView({ student, period }: { student: Basic; period: CardPe
     loadAttendance(student.id, period),
   ]);
   type Row = { id: string; batch_id: string; subjects: { name: string } | null; batches: { code: string; year_group: number } | null };
+  const classes = (enrolments ?? []) as unknown as Row[];
+  // Every section starts closed, as on the staff view.
+  const sections: SectionLink[] = [
+    { id: 'attendance', label: 'Attendance' },
+    { id: 'extra-classes', label: 'Extra classes' },
+    { id: 'notes', label: 'Notes' },
+    { id: 'practice', label: 'Areas to practise' },
+    { id: 'classes', label: 'Classes with you' },
+  ];
 
   return (
     <>
@@ -162,6 +200,8 @@ async function TeacherView({ student, period }: { student: Basic; period: CardPe
           <StatusBadge status={student.status} label={STUDENT_STATUSES[student.status] ?? student.status} />
         </div>
       </div>
+      <SectionNav links={sections} />
+      <div style={{ maxWidth: 900 }}>
       <AttendanceCard studentId={student.id} period={period} {...attendance} note="your classes" />
       <Suspense fallback={null}>
         <ExtraClassesCard studentId={student.id} staff={false} />
@@ -169,10 +209,13 @@ async function TeacherView({ student, period }: { student: Basic; period: CardPe
       <Suspense fallback={null}>
         <StudentNotesCard studentId={student.id} firstName={student.first_name} teacher />
       </Suspense>
-      <section className={ui.card} style={{ maxWidth: 900 }}>
-        <h2>Classes with you</h2>
+      {/* Possible areas to practise (AI plan Part 3, Help/AI/07): only homework in the teacher's own batches counts. */}
+      <Suspense fallback={null}>
+        <PracticeAreasCard studentId={student.id} firstName={student.first_name} />
+      </Suspense>
+      <Section id="classes" title="Classes with you" summary={classes.map((e) => e.batches?.code ?? 'Batch').join(', ') || 'None'}>
         <ul className={ui.list}>
-          {((enrolments ?? []) as unknown as Row[]).map((e) => (
+          {classes.map((e) => (
             <li key={e.id}>
               <Link href={`/batches/${e.batch_id}`} className={ui.link}>{e.batches?.code ?? 'Batch'}</Link>
               <span className={ui.muted}>{e.subjects?.name} · {yearLabel(e.batches?.year_group)}</span>
@@ -180,7 +223,8 @@ async function TeacherView({ student, period }: { student: Basic; period: CardPe
           ))}
         </ul>
         <p className={ui.hint}>Homework, submissions and corrections are on the batch page.</p>
-      </section>
+      </Section>
+      </div>
     </>
   );
 }

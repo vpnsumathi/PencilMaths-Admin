@@ -26,11 +26,14 @@ select tests.eq((select string_agg(tablename || '.' || policyname, ', ' order by
                    and (coalesce(qual, '') || coalesce(with_check, '')) like '%teaches\_%'), null,
   'Teacher rules use the my_…_ids() lists, not a teaches_…() call on every row (guide 18)');
 
--- 29 from guide 15 and 2 from the Lesson Tracker (guide 14), plus 5 from the AI question bank script (supabase/migrations/AI) where it is present, so this
--- check passes on the staging branch (no AI scripts) and on ai/question-bank alike.
+-- 29 from guide 15 and 2 from the Lesson Tracker (guide 14), plus 5 from the AI question bank script and 2 from the AI skill
+-- list script and 1 from the AI revision packs script (supabase/migrations/AI) where present, so this check passes on the
+-- staging branch (no AI scripts) and on ai/question-bank alike.
 select tests.eq((select count(*) from pg_policies where schemaname = 'public' and policyname like 'teacher\_%'),
-  31::bigint + case when to_regclass('public.question_versions') is not null then 5 else 0 end,
-  'There are 31 teacher rules (guide 15 and the Lesson Tracker), plus 5 for the question bank when its script has run');
+  31::bigint + case when to_regclass('public.question_versions') is not null then 5 else 0 end
+             + case when to_regclass('public.skills') is not null then 2 else 0 end
+             + case when to_regclass('public.revision_packs') is not null then 1 else 0 end,
+  'There are 31 teacher rules (guide 15 and the Lesson Tracker), plus 5 for the question bank, 2 for its skill list and 1 for revision packs when those scripts have run');
 
 select tests.eq((select string_agg(c, ', ' order by c) from unnest(array['date_of_birth', 'handin_code']) c
                  where has_column_privilege('authenticated', 'public.students', c, 'select')), null,

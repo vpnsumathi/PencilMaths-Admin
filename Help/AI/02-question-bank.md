@@ -139,10 +139,10 @@ select * from search_questions_keyword('fractions');   -- empty until a workshee
 
 ## 9. How marks, skills and difficulty are set
 
-The AI suggests them when it reads the PDF, and the teacher confirms them before approving (plan, Part 1). Marks are copied if printed, otherwise 1. Skills will come from a fixed list per subject and year, which needs a small `skills` table not built yet; until then they are lower-case text with suggestions from `question_skills()`. Difficulty runs from 1 (recall) to 3 (reason). See the [AI plan](01-ai-plan.md#how-marks-skills-and-difficulty-are-set) for the full rules.
+The AI suggests them when it reads the PDF, and the teacher confirms them before approving (plan, Part 1). Marks are copied if printed, otherwise 1. Skills come from a fixed list per subject and year group (8 Dec 2026, [AI-03 Skill list](03-skill-list.md)): each question has one main skill and up to 3 extra skills. Before a subject and year has a list, any lower-case skill text is accepted, with suggestions from `question_skills()`. Difficulty runs from 1 (recall) to 3 (reason). See the [AI plan](01-ai-plan.md#how-marks-skills-and-difficulty-are-set) for the full rules.
 
 ## 10. Next
 
-**Step 2: the Worksheet review page.**
+**Step 2:** the [skill list](03-skill-list.md) (done, 8 Dec 2026), then the AI reading a worksheet PDF into a draft, then **the Worksheet review page**:
 - A list of worksheets from `worksheet_status`.
 - Opening one shows the PDF beside an editable question list, with **Save draft**, **Approve** and **Discard** buttons.

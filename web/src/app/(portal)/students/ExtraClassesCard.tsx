@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Section } from '@/components/Section';
 import ui from '@/components/ui.module.css';
 import { termStart } from '@/lib/attendanceReport';
 import { KIND_LABEL, NOT_READY, shortWhen, type ListResult } from '@/lib/extraClasses';
@@ -14,23 +15,20 @@ export async function ExtraClassesCard({ studentId, staff }: { studentId: string
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('extra_class_list', { p: { student: studentId, page_size: 500 } });
   if (error) console.error('Extra classes card:', error.message);
-  const head = (
-    <div className={ui.header} style={{ marginBottom: 8 }}>
-      <h2 style={{ margin: 0 }}>Extra classes{staff ? '' : <span className={ui.muted} style={{ fontWeight: 400, fontSize: 14 }}> · yours</span>}</h2>
-      {staff && (
-        <div className={ui.formActions}>
-          <Link href={`/extra-classes/new?student=${studentId}&recorded=1`} className={ui.button}>Record a past one</Link>
-          <Link href={`/extra-classes/new?student=${studentId}`} className={ui.primaryButton}>Create extra class</Link>
-        </div>
-      )}
+  // A section that starts closed (since 8 Dec 2026). Staff's Create buttons are at the top inside it.
+  const title = staff ? 'Extra classes' : 'Extra classes · yours';
+  const buttons = staff && (
+    <div className={ui.formActions} style={{ marginBottom: 8 }}>
+      <Link href={`/extra-classes/new?student=${studentId}&recorded=1`} className={ui.button}>Record a past one</Link>
+      <Link href={`/extra-classes/new?student=${studentId}`} className={ui.primaryButton}>Create extra class</Link>
     </div>
   );
   if (error) {
     return (
-      <section className={ui.card} style={{ marginBottom: 16, maxWidth: 900 }}>
-        {head}
+      <Section id="extra-classes" title={title} summary="Could not load">
+        {buttons}
         <p className={ui.empty}>{error.code === 'PGRST202' ? NOT_READY : 'The extra classes could not be loaded.'}</p>
-      </section>
+      </Section>
     );
   }
 
@@ -45,9 +43,13 @@ export async function ExtraClassesCard({ studentId, staff }: { studentId: string
   const termAbsent = termTaken.filter((r) => mine(r)?.mark === 'absent').length;
   const termCancelled = inTerm.filter((r) => r.status === 'cancelled').length;
 
+  const summary = list.total === 0
+    ? 'None yet'
+    : [upcoming.length ? `${upcoming.length} coming up` : 'None coming up', `${termTaken.length} taken this term`].join(' · ');
+
   return (
-    <section id="extra-classes" className={ui.card} style={{ marginBottom: 16, maxWidth: 900 }}>
-      {head}
+    <Section id="extra-classes" title={title} summary={summary}>
+      {buttons}
       {list.total === 0 ? (
         <p className={ui.empty} style={{ margin: 0 }}>No extra classes yet.</p>
       ) : (
@@ -85,6 +87,6 @@ export async function ExtraClassesCard({ studentId, staff }: { studentId: string
           </div>
         </>
       )}
-    </section>
+    </Section>
   );
 }

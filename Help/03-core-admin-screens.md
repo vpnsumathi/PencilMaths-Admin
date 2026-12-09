@@ -160,6 +160,8 @@ order by teacher, day, s1.start_time;
 
 **Known limitation:** if saving fails, the form reloads empty with the error.
 
+**Sections open and close (since 8 Dec 2026):** the student page (admin and teacher view) works like the batch page. Every section starts closed and shows a one-line summary next to its title; press the header to open it, or use the bar under the title (each name opens its section, plus **Expand all** / **Collapse all**). A section stays open for the rest of the visit (remembered in this browser tab), so **Save changes** or an Attendance period button does not close it again. Staff sections: WhatsApp homework link, Student login, Attendance, Extra classes, Notes and documents, Messages, Student, Main parent or guardian, Subjects, Student folder (the last four are the edit form; **Save changes** stays visible below them). Teacher sections: Attendance, Extra classes, Notes and documents, Classes with you. The "no Google Drive folder yet" box is always open. **Add student** keeps every part open (`StudentForm` uses sections only when editing). Built with `components/Section.tsx` and `SectionNav.tsx`; each card component (`AttendanceCard`, `ExtraClassesCard`, `StudentNotesCard`, `MessagesCard`, `HandInLink`, `PortalAccess`) renders its own section.
+
 **Messages card (since 20 Nov 2026):** the student page (staff only) shows the last 3 messages with this student, a **New reply** badge, and **Open conversation** / **Message <name>** (`students/MessagesCard.tsx`). See guide 29.
 
 ---

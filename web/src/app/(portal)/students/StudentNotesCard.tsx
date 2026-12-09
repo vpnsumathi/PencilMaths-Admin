@@ -1,4 +1,5 @@
 import { ConfirmButton } from '@/components/ConfirmButton';
+import { Section } from '@/components/Section';
 import ui from '@/components/ui.module.css';
 import { notesTableMissing, NOTES_NOT_READY } from '@/lib/classNotes';
 import { formatDay } from '@/lib/format';
@@ -29,10 +30,9 @@ export async function StudentNotesCard({ studentId, firstName, teacher }: { stud
   if (error) {
     if (!notesTableMissing(error)) console.error('student_class_notes failed:', error.message);
     return (
-      <section className={ui.card} style={{ marginBottom: 16, maxWidth: 900 }}>
-        <h2>Notes and documents for {firstName}</h2>
+      <Section id="notes" title={`Notes and documents for ${firstName}`} summary="Could not load">
         <p className={ui.empty}>{notesTableMissing(error) ? NOTES_NOT_READY : 'Could not load the notes.'}</p>
-      </section>
+      </Section>
     );
   }
 
@@ -45,9 +45,13 @@ export async function StudentNotesCard({ studentId, firstName, teacher }: { stud
   const canAdd = !teacher || classes.length > 0;
   const back = `/students/${studentId}`;
 
+  // A section that starts closed (since 8 Dec 2026); the summary says how many notes and when the latest was added.
+  const summary = notes.length === 0
+    ? 'No notes yet'
+    : `${notes.length} ${notes.length === 1 ? 'note' : 'notes'} · latest ${formatDay(notes[0].created_at)}`;
+
   return (
-    <section id="notes" className={ui.card} style={{ marginBottom: 16, maxWidth: 900 }}>
-      <h2>Notes and documents for {firstName}</h2>
+    <Section id="notes" title={`Notes and documents for ${firstName}`} summary={summary}>
       <p className={ui.hint} style={{ marginTop: 0 }}>
         What {firstName} sees under <strong>Class Notes/Documents</strong> in their login. A note added here is for {firstName} only.
       </p>
@@ -93,6 +97,6 @@ export async function StudentNotesCard({ studentId, firstName, teacher }: { stud
           </li>
         ))}
       </ul>
-    </section>
+    </Section>
   );
 }

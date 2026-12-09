@@ -4,12 +4,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { signOut } from '@/app/actions';
-import { ChevronDownIcon, ClipboardListIcon, LockIcon, LogOutIcon } from '@/components/icons';
+import { BookIcon, ChevronDownIcon, ClipboardListIcon, LockIcon, LogOutIcon } from '@/components/icons';
 import m from './phone.module.css';
 import { StudentSwitcher, type LinkedStudent } from './StudentSwitcher';
 
 // Phones only: the round button at the top right with the student's first name. It opens a small menu with
-// Switch child (family logins), Lesson plan, Change password and Sign out. A plain <details>, so it opens
+// Switch child (family logins), Lesson plan, Revision packs, Change password and Sign out. A plain <details>, so it opens
 // even before the page's JavaScript has loaded; the script only closes it after a tap elsewhere or a page change.
 export function AccountMenu({ firstName, name, students }: { firstName: string; name: string; students: LinkedStudent[] }) {
   const menu = useRef<HTMLDetailsElement>(null);
@@ -47,6 +47,7 @@ export function AccountMenu({ firstName, name, students }: { firstName: string; 
         )}
         <div className={m.menuItems}>
           <Link href="/me/lesson-plan" className={m.menuItem}><ClipboardListIcon /> Lesson plan</Link>
+          <Link href="/me/revision-packs" className={m.menuItem}><BookIcon /> Revision packs</Link>
           <Link href="/me/password" className={m.menuItem}><LockIcon /> Change password</Link>
           <form action={signOut}>
             <button className={m.menuItem}><LogOutIcon /> Sign out</button>

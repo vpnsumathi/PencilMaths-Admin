@@ -1,4 +1,5 @@
 import 'server-only';
+import { checkAfterHandIn } from '@/lib/ai/markHandin';
 import { findOrCreateFolder, trashFile, uploadFile } from '@/lib/google/drive';
 import { createAdminClient } from '@/lib/supabase/admin';
 
@@ -45,6 +46,7 @@ export function targetProblem(target: HandInTarget | null, wrongHomework: string
 // Only the server can record a hand-in (with the full-rights key), and the database builds the link from the Drive id.
 // If recording fails, the uploaded file is binned so no stray copies are left in Drive.
 // `code` is the student's hand-in code; `chosenName` is the name the student typed when handing in (optional).
+// After the last file of a hand-in, the AI check starts in the background when AI marking is on (Help/AI/12).
 export async function saveHandIn(code: string, sheetId: string, target: HandInTarget, { file, type, ext }: CheckedFile,
   part: number, chosenName?: string, parts = 1) {
   const homework = await findOrCreateFolder('Homework', target.folder_id!);
@@ -64,6 +66,7 @@ export async function saveHandIn(code: string, sheetId: string, target: HandInTa
     await trashFile(uploaded.id).catch((t) => console.error('Could not bin the unrecorded hand-in file:', t));
     throw e;
   }
+  if (part === parts) checkAfterHandIn(code, sheetId);
 }
 
 // A typed file name made safe: no characters Drive or Windows dislike, at most 80 characters.

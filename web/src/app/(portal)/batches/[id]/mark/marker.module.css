@@ -29,3 +29,20 @@
 /* touch-action none: a finger or pen draws instead of scrolling. The scroll tool gives scrolling back. */
 .overlay { touch-action: none; cursor: crosshair; }
 .scrolling .overlay { touch-action: auto; cursor: default; }
+
+/* AI check panel (Help/AI/12-ai-marking.md) */
+.aiPanel { margin: 0 0 12px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; font-size: 14px; }
+.aiPanel summary { cursor: pointer; padding: 2px 0; }
+.aiPanel p { margin: 8px 0; }
+.aiNotes { margin: 8px 0; padding-left: 20px; color: var(--muted); }
+.aiScroll { overflow-x: auto; }
+.aiTable { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.aiTable th, .aiTable td { padding: 4px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+.aiTable th { font-weight: 600; color: var(--muted); white-space: nowrap; }
+.aiTable td:nth-child(5) { min-width: 220px; }
+.aiTable .aiMarks { white-space: nowrap; }
+.aiTable .aiMarks input { width: 70px; }
+.aiHidden { opacity: 0.5; }
+.aiUnsure { border-color: var(--danger); }
+.aiSend { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.aiError { color: var(--danger); }

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Section } from '@/components/Section';
 import ui from '@/components/ui.module.css';
 import { messagesMissing, officeUnread, sentLabel } from '@/lib/messages';
 import { createClient } from '@/lib/supabase/server';
@@ -21,10 +22,18 @@ export async function MessagesCard({ studentId, firstName }: { studentId: string
   const rows = ((data ?? []) as Row[]).reverse();
   const unread = thread ? officeUnread(thread.last_student_at, thread.office_read_at) : false;
 
+  // A section that starts closed (since 8 Dec 2026); a New reply badge shows on it while closed.
+  const latest = rows[rows.length - 1];
+  const summary = (
+    <>
+      {unread && <span className={`${ui.badge} ${ui.badgeBrand}`} style={{ marginRight: 8 }}>New reply</span>}
+      {latest ? `Latest ${sentLabel(latest.created_at)}` : 'No messages yet'}
+    </>
+  );
+
   return (
-    <section id="messages" className={ui.card} style={{ marginBottom: 16, maxWidth: 900 }}>
-      <div className={ui.header} style={{ marginBottom: 8 }}>
-        <h2 style={{ margin: 0 }}>Messages{unread && <span className={`${ui.badge} ${ui.badgeBrand}`} style={{ marginLeft: 8 }}>New reply</span>}</h2>
+    <Section id="messages" title="Messages" summary={summary}>
+      <div className={ui.formActions} style={{ marginBottom: 8 }}>
         <Link href={`/messages/${studentId}`} className={ui.secondaryButton}>{rows.length ? 'Open conversation' : `Message ${firstName}`}</Link>
       </div>
       {rows.length === 0 ? <p className={ui.empty}>No messages with {firstName} yet.</p> : (
@@ -40,6 +49,6 @@ export async function MessagesCard({ studentId, firstName }: { studentId: string
           ))}
         </ul>
       )}
-    </section>
+    </Section>
   );
 }

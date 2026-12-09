@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { markingSwitch, runHomeworkAiCheck } from '@/lib/ai/markHandin';
 import { getViewer } from '@/lib/auth';
 import { startBrowserUpload, trashFile, uploadFile } from '@/lib/google/drive';
 import { checkMarkedFile, correctionName, sendMarkedSheet, studentHomeworkFolder } from '@/lib/homework/corrections';
@@ -8,6 +9,7 @@ import { MAX_BYTES } from '@/lib/homework/handin';
 import { MAX_MARK, UUID } from '@/lib/options';
 import { siteUrl } from '@/lib/siteUrl';
 import { createClient } from '@/lib/supabase/server';
+import type { Review } from './AiCheckPanel';
 
 // The marking page (a new tab from the batch page's homework list) saves in three steps:
 // 1. startMarkedUpload checks the mark and gets a Google Drive upload address for the marked PDF;
@@ -71,13 +73,40 @@ export async function uploadMarkedViaServer(ids: Ids, mark: number | null, form:
   }
 }
 
-type Saved = { mark: number | null; driveFileId: string; name: string; sourceFileId: string; drawings: unknown };
+type Saved = { mark: number | null; driveFileId: string; name: string; sourceFileId: string; drawings: unknown; review?: Review | null };
+
+// The AI check lines the teacher approved (Help/AI/12-ai-marking.md), saved before the sheet is sent: sending the
+// marked sheet is what shows them to the student. Returns a message if they could not be saved.
+async function saveReview(supabase: Awaited<ReturnType<typeof createClient>>, ids: Ids, review: Review | null | undefined, done: 'sent' | 'saved') {
+  if (!review) return null;
+  const { error } = await supabase.rpc('save_question_results', {
+    p_sheet: ids.sheetId, p_student: ids.studentId, p_check: review.checkId, p_lines: review.lines,
+  });
+  if (!error) return null;
+  console.error('save_question_results failed:', error.message);
+  return error.code === 'P0001'
+    ? `${error.message === 'Not allowed' ? 'You can only mark your own classes' : error.message}. Nothing was ${done}.`
+    : `The AI check lines could not be saved, so nothing was ${done}. Try again.`;
+}
+
+// "Run AI check" on the marking page: waits for the AI (up to about 2 minutes; the page allows 120 seconds).
+export async function runAiCheck(ids: Ids): Promise<Step<{ message: string }>> {
+  const found = await load(ids, null, false);
+  if ('error' in found) return { ok: false, error: found.error! };
+  const power = markingSwitch();
+  if (!power.on) return { ok: false, error: power.reason };
+  const viewer = await getViewer();
+  const outcome = await runHomeworkAiCheck(ids.sheetId, ids.studentId, viewer?.userId ?? null, false);
+  return outcome.ok ? { ok: true, message: outcome.message } : { ok: false, error: outcome.message };
+}
 
 // Save & send: the student sees the marked sheet (and the mark) straight away.
 export async function finishMarking(ids: Ids, saved: Saved): Promise<Step<{ message: string }>> {
   const found = await load(ids, saved.mark);
   if ('error' in found) return { ok: false, error: found.error! };
   if (!UUID.test(saved.sourceFileId)) return { ok: false, error: 'The marked sheet was not found.' };
+  const reviewError = await saveReview(found.supabase, ids, saved.review, 'sent');
+  if (reviewError) return { ok: false, error: reviewError };
 
   const problem = await sendMarkedSheet(found.supabase, ids.sheetId, ids.studentId, { id: saved.driveFileId, name: saved.name }, saved.mark);
   if (problem) return { ok: false, error: problem };
@@ -90,11 +119,12 @@ export async function finishMarking(ids: Ids, saved: Saved): Promise<Step<{ mess
   const sent = saved.mark !== null
     ? 'Mark and marked sheet sent. The student can see them now.'
     : 'Marked sheet sent. The student can see it now.';
+  const withLines = saved.review?.lines.some((l) => l.shown) ? ' The question results you checked go with it.' : '';
   return {
     ok: true,
     message: drawingsError
-      ? `${sent} But your pen marks could not be kept for changing later: to change this sheet, mark it again.`
-      : sent,
+      ? `${sent}${withLines} But your pen marks could not be kept for changing later: to change this sheet, mark it again.`
+      : `${sent}${withLines}`,
   };
 }
 
@@ -111,6 +141,8 @@ export async function saveMarkingDraft(ids: Ids, saved: Saved): Promise<Step<{ m
     console.error('saveMarkingDraft file failed:', e);
     return { ok: false, error: 'The marked sheet could not be saved. Try again.' };
   }
+  const reviewError = await saveReview(supabase, ids, saved.review, 'saved');
+  if (reviewError) return { ok: false, error: reviewError };
   const { data: before } = await supabase.from('homework_markups').select('draft_file_id')
     .eq('sheet_id', ids.sheetId).eq('student_id', ids.studentId).maybeSingle();
   const error = await keepDrawings(supabase, ids, saved, { id: saved.driveFileId, name: saved.name });

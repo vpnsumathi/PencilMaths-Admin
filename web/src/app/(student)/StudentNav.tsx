@@ -14,6 +14,7 @@ const LINKS = [
   { href: '/me/homework', label: 'Homework' },
   { href: '/me/lesson-plan', label: 'Lesson Plan', short: 'Plan' },
   { href: '/me/notes', label: 'Class Notes/Documents', short: 'Notes' },
+  { href: '/me/revision-packs', label: 'Revision Packs', short: 'Packs' },
   { href: '/me/messages', label: 'Messages', short: 'Inbox' },
 ];
 

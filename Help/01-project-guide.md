@@ -5,7 +5,7 @@
 
 | | |
 |---|---|
-| **Last updated** | 20 November 2026 |
+| **Last updated** | 8 December 2026 |
 | **Current stage** | Pieces 1–10 done, plus Students, Teachers, Batches, dashboard, Enquiries and the WhatsApp homework feature (Phases 1–5). Teacher login, Settings menu and Bulk import (Staging). Next: staff invites (Part 9.3) and audit log. |
 | **Where this guide lives** | `PencilMaths-Admin/Help/01-project-guide.md` (master copy). A copy is kept in the Claude project's files. |
 | **Reference project** | `pencil-maths-portal-phase1/pencil-portal` (the original phase 1 portal, used as a guide; we do not edit it) |
@@ -880,6 +880,161 @@ You then commit `Help/01-project-guide.md` as usual (section 11).
 ## 17. Change log
 
 Newest first.
+
+### 2026-12-09 — Student page: Student details first and open; Areas to practise collapsible (no SQL)
+**What changed:**
+- Staff student page: the student form (**Student**, Parent or guardian, Subjects, Folder, with Save changes) now comes first, straight after the Drive folder prompt. **Student** starts open and can be closed; the others start closed as before. The section bar lists them first too.
+- **Save changes** and **Cancel** are now inside the sections (each of Student, Parent or guardian, Subjects and Student folder has them, so the open section can always be saved; all parts save together). Add student keeps one button at the bottom.
+- **Possible areas to practise** (AI branch) is now a section that opens and closes like the others, closed at first, with a summary ("2 to practise"). Staff and teacher views.
+- Code: `students/[id]/page.tsx`, `students/StudentForm.tsx`, `students/PracticeAreasCard.tsx` (AI). Copy of the page without the AI card for the `staging` branch: `/mnt/project-files/student-page-collapse/staging-only/page.tsx` (updated).
+
+**How to check it works:** open a student: the Student section is first and open; close it and reload the tab: it stays closed for the visit. Areas to practise opens and closes.
+
+### 2026-12-09 — Question bank moved under Settings (admin menu, no SQL)
+**What changed:**
+- Admin menu: **Question bank** and **Skill list** are now under **Settings** (with Staff and Bulk import), and the Settings page has a tile for each. The page addresses (`/question-bank`, `/question-bank/skills`) are unchanged. Teachers keep their own **Question bank** link (they have no Settings).
+- **Settings** in the menu is closed by default; the arrow next to it opens and closes it (it starts open only while one of its pages is in use). A teacher's Question bank works the same way.
+- Code: `web/src/components/AppShell.tsx`, `web/src/app/(portal)/settings/page.tsx`.
+
+**How to check it works:** as an admin, open Settings: four tiles. Open Question bank: Settings opens in the menu with Question bank highlighted; open Skill list: Skill list is highlighted. As a teacher, Question bank is still in the menu.
+
+### 2026-12-09 — Staff menu fits small screens (no SQL)
+**What changed:**
+- The left menu now stays on screen from 768px wide (small or zoomed laptop screens, half-screen windows, tablets): 224px wide up to 1199px, the full 264px from 1200px. Before, anything under 1024px hid it behind a button.
+- When the window is short, the menu links scroll and the name and Sign out stay at the bottom; links are a little tighter under 760px tall. Before, the lower links were cut off.
+- Phones (under 768px) keep the top bar; its button now reads **☰ Menu**.
+- Code: `web/src/components/AppShell.tsx`, `AppShell.module.css`. Same for admin, office and teacher logins.
+
+**How to check it works:** make the browser window about 900px wide and 600px tall: the menu shows on the left, scrolls to Settings, and Sign out is visible. At 400px wide the Menu button opens it.
+
+### 2026-12-09 — My homework: Module and Lesson filters (guide 12 section 3.3)
+**What changed:**
+- Student and family logins: under the Assigned, Submitted and Corrected tabs on **My homework**, a **Module** and a **Lesson** dropdown (from the Lesson library) narrow all three lists. **Other homework** lists homework not made from the Lesson library. The choice stays when the tab changes; **Show all** clears it; the tab counts follow the filter.
+- Database: new script `supabase/migrations/20261209000002_my_homework_lessons.sql` (one new function, `my_homework_lessons()`; nothing else changes). Staging first; Production after `20261128000001_mark_checks.sql`. Until it has run, the page shows no dropdowns and otherwise works as before.
+- This is not AI work, but `me/homework/page.tsx` and `student.module.css` also hold uncommitted AI marking changes on the AI branch. Copies without the AI parts, for the `staging` branch: `/mnt/project-files/worklog/2026-12-09-homework-filters/staging-only/`.
+
+**How to check it works:** guide 12 section 3.3 Quick test. Tests: database test 86 (16 checks; all 1,581 pass on the AI branch), `npm test` (6 new unit tests in `filters.test.ts` pass).
+
+### 2026-12-09 — AI: first-pass marking (guide AI-12, branch ai/question-bank)
+**What changed:**
+- After a student submits a Lesson library homework whose worksheet has an approved answer key, the AI checks each question (✓, ✗, part marks, not answered, or ? when it can't tell) and writes a short comment for wrong answers. Also **Run AI check** on the marking page.
+- Marking page: **AI check** box. The Mark box fills in from the lines' total (the teacher can still type their own mark). The teacher changes, decides or hides each line, ticks **I have checked these lines**, and Save & send (or Save & close, then Send) saves them. The student sees them under **My homework › Corrected** (a **View corrected answers** button opens Question by question and What to practise next) once the marked sheet is sent. Students never see the AI's own suggestions.
+- Gemini for testing, staff-made test hand-ins on Staging only; switched on with `AI_MARKING_ENABLED=true`; refused on the live site while the provider is the Gemini free tier.
+- Evals: `npm run eval:marking -- "<folder>"` scores the AI against a teacher's marking (agreement, false "correct", unreadable marked ?, mark within 1; by question type and photo quality).
+- Database: new script `supabase/migrations/AI/20261214000001_ai_marking.sql` (Staging only, replaces nothing). The marking page and hand-in pages now allow 120 seconds (Vercel Fluid compute).
+
+**How to check it works:** guide AI-12 section 5. Tests: database test 103 (61 checks; all 1,565 pass on the AI branch), `npm test` (13 new unit tests pass).
+
+### 2026-12-09 — AI: report a problem with a question (guide AI-11, branch ai/question-bank)
+**What changed:**
+- Staff and teachers can report an approved question on the Worksheet review page or a revision pack's page (**Problem with this question?**: wrong answer, unclear or has a mistake, needs a picture, something else). Students report by question number on their **Revision Packs** tab.
+- A reported question is left out of new revision packs until a reviewer deals with it: approving a version that changes or removes it closes the report as fixed; **Not a problem** closes it; **Keep out of packs** keeps it out until **Put back in packs**. Packs already made are not changed.
+- Question bank list: **Reported questions** at the top. Worksheet page: **Reported problems** box with the actions.
+- Database: new script `supabase/migrations/AI/20261213000001_question_reports.sql` (Staging only). It replaces `choose_revision_questions`, so `20261210000001_extra_practice.sql` now stops if run again after it.
+
+**How to check it works:** guide AI-11 section 5. Tests: database test 102 (50 checks; all 1,504 pass on the AI branch), `npm test` (34 pass).
+
+### 2026-12-08 — AI: audit of the day's work + day guide (guide AI-10, branch ai/question-bank)
+**What changed:**
+- New guide AI-10: everything built today, the Staging run order for the 7 AI scripts, an end-to-end walk-through, and the audit findings with long-term flags.
+- Fixes: older AI scripts (`20261110000001`, `20261204000001`, `20261208000001`, `20261209000001`) now stop with a clear message if a newer script that replaces their functions has already run; slow pack buttons can't be pressed twice (`components/PendingButton.tsx`); Read/Build with AI refuse PDFs over 14 MB before calling the AI; README AI-02/AI-03 status corrected.
+- No new script to run; the guards only matter if an old script is pasted again.
+
+**How to check it works:** guide AI-10 section 3. Tests: all 1,454 database checks pass, `npm test` (29 pass).
+
+### 2026-12-08 — AI: tips for each area of a revision pack (guide AI-08 section 10, branch ai/question-bank)
+**What changed:**
+- Pack page: **Tips for each area** box. **Write tips with AI** drafts one short tip per area (method only, never an answer); staff edit, tick **Show to student** and **Save tips**. Ticked tips print under each area heading in every PDF of the pack, including the student's; the Drive copy is remade when they change.
+- The AI gets only subject, year, area names and question texts (no student details, no answers); a tip that contains an answer is thrown away.
+- Database: new script `supabase/migrations/AI/20261212000001_revision_pack_tips.sql` (Staging only; `revision_pack_tips` table, `set_revision_pack_tips`, `my_revision_pack_tips`).
+
+**How to check it works:** guide AI-08 section 10. Tests: database test 101 (17 checks; all 1,454 pass on the AI branch), `npm test` (29 pass).
+
+### 2026-12-08 — Student page: every section opens and closes (guide 03 section 7)
+**What changed:**
+- The staff student page (admin and teacher view) now works like the batch page: every section starts **closed** and opens when its header is pressed. A bar under the title names each section and has **Expand all** / **Collapse all**. Each closed section shows a one-line summary (for example "85% attended · 17 of 20 · 12 weeks", the parent's name and phone, the subjects taken). A section remembers being opened for the rest of the visit, so **Save changes** does not fold it away again.
+- Sections: WhatsApp homework link, Student login, Attendance, Extra classes, Notes and documents, Messages, Student, Main parent or guardian, Subjects, Student folder. Teacher view: Attendance, Extra classes, Notes and documents, Classes with you. **Save changes** stays visible under the closed sections. The "no Google Drive folder yet" box stays open, as it asks for something to be done. **Add student** is unchanged (all parts open).
+- No database change.
+
+**Files changed:** `web/src/app/(portal)/students/[id]/page.tsx`, `StudentForm.tsx`, `AttendanceCard.tsx`, `attendanceCard.module.css`, `ExtraClassesCard.tsx`, `StudentNotesCard.tsx`, `MessagesCard.tsx`, `HandInLink.tsx`, `PortalAccess.tsx` (all in `students/`). Uses the existing `components/Section.tsx` and `SectionNav.tsx`.
+
+**How to check it works:** open a student as admin: all sections are closed with a summary; open Subjects, change a batch, **Save changes**: Subjects is still open after the page reloads. Press an Attendance period button: the section stays open. Sign in as a teacher and open one of their students: four closed sections. **Add student** still shows every part open.
+
+**Notes / follow-ups:** on the AI branch the "Possible areas to practise" card is still a plain card (AI files not touched); it can be made a section when the AI work is next changed.
+
+### 2026-12-08 — AI: revision packs in the student login (guide AI-08 section 9, branch ai/question-bank)
+**What changed:**
+- Students and family logins see their revision packs: a new **Revision Packs** tab and page **/me/revision-packs** (in the phone account menu too; nothing on the home page). They download the questions; the answers only after staff press **Show answers to student**; they can tick **Mark as done**.
+- Staff pack page: answers shown / done status, **Show / Hide answers**, **Delete pack** (Drive PDF to the bin). The student page's packs list shows "answers shown" and "done by student".
+- Database: new script `supabase/migrations/AI/20261211000001_student_revision_packs.sql` (Staging only; `answers_shown_at` and `done_at` on revision packs, five functions). Answers never leave the database before they are shown.
+
+**How to check it works:** guide AI-08 section 9. Tests: database test 100 (26 checks; all 1,437 pass on the AI branch), `npm test` (24 pass).
+
+### 2026-12-08 — AI: Build with AI, extra practice questions (guide AI-09, branch ai/question-bank)
+**What changed:**
+- Worksheet review page: **Build with AI** (5, 10 or 15 questions) on an approved worksheet. The AI writes new questions like the worksheet's into a separate **Extra practice (AI)** set, with its own draft, versions and approval in the same editor. Revision packs can use approved extra practice even for students who were sent the worksheet. Question bank list shows "+ N extra (AI)".
+- Database: new script `supabase/migrations/AI/20261210000001_extra_practice.sql` (Staging only; `kind` on worksheet versions and questions, `purpose` on the AI log, replaced question bank and revision pack functions). Fixes practice-area skills coming from old approved versions. Never run an older AI script again after it.
+- Files: `lib/ai/readWorksheet.ts`, `lib/ai/worksheetQuestions.ts` (+ tests), `lib/ai/buildPrompt.test.ts` (new), `question-bank/actions.ts`, `question-bank/BuildWithAI.tsx` (new), `question-bank/[id]/page.tsx`, `question-bank/page.tsx`, `Automation Testing/database/99-extra-practice.test.sql` (new).
+
+**How to check it works:** guide AI-09 section 6. Tests: database test 99 (29 checks; all 1,411 pass on the AI branch), `npm test` (23 pass).
+
+### 2026-12-08 — AI Part 3 step 2: Make revision pack (guide AI-08, branch ai/question-bank)
+**What changed:**
+- The **Possible areas to practise** card has tick boxes and a **Make revision pack** button. The new page shows the questions picked from the approved question bank for each ticked area (only ones the student hasn't been sent, easiest first) to check and untick. **Make the PDF** saves the pack and makes a PDF (questions by area, then an answer page) in the student's Drive folder › Revision packs. Each pack has its own page with Download PDF and Open in Drive. No AI.
+- Database: new script `supabase/migrations/AI/20261209000001_revision_packs.sql` (Staging only; tables `revision_packs`, `revision_pack_questions`; functions `choose_revision_questions`, `save_revision_pack`, `set_revision_pack_file`). Safe to run twice.
+- Files: `web/src/lib/revisionPack/` (new: `pdf.ts`, `pdf.test.ts`, `packs.ts`), `students/PracticeAreasCard.tsx`, `students/[id]/revision-pack/` (new), `Automation Testing/database/98-revision-packs.test.sql` (new), `90-database-checks.test.sql`.
+
+**How to check it works:** guide AI-08 section 5. Tests: database test 98 (25 checks; all 1,382 pass on the AI branch), `npm test` (5 new).
+
+### 2026-12-08 — AI Part 3 step 1: possible areas to practise (guide AI-07, branch ai/question-bank)
+**What changed:**
+- Student page card **Possible areas to practise**: lessons where the student's corrected Lesson library homework in the last 6 weeks adds up to below 70%, with at least 2 corrected homeworks. Not submitted, excused or uncorrected homework never counts. Each shows its evidence and the bank skills a revision pack could use. No AI.
+- Database: new script `supabase/migrations/AI/20261208000001_practice_areas.sql` (Staging only; function `practice_areas`). Safe to run twice.
+- Files: `web/src/app/(portal)/students/PracticeAreasCard.tsx` (new), `students/[id]/page.tsx`, `Automation Testing/database/97-practice-areas.test.sql` (new).
+
+**How to check it works:** guide AI-07 section 5. Tests: database test 97 (16 checks; all 1,357 pass on the AI branch).
+
+### 2026-12-08 — AI stage 1: AI accuracy report and search test (guide AI-06, branch ai/question-bank)
+**What changed:**
+- New page **AI accuracy** (`/question-bank/accuracy`): for approved worksheets read with AI, how much of what the AI wrote was kept (answers, by question type, skills, marks, difficulty, text), and what was changed per question. Nothing to fill in.
+- New page **Search** (`/question-bank/search`): keyword search over approved questions, filter by skill and difficulty.
+- `npm run search:test`: runs the searches in `web/scripts/search-tests/maths-year5.json` (5 examples; add up to 20) and reports how many found a right question in the top 5. Target 18 of 20; embeddings only if keyword search misses it.
+- Question bank page: Open on Maths, Year 5; one row per lesson; Search and AI accuracy buttons.
+- No database change. Files: `web/src/lib/ai/accuracy.ts` (+ test), `question-bank/accuracy/`, `question-bank/search/`, `question-bank/versionQuestions.ts`, `web/scripts/search-test.ts`, `web/package.json`.
+
+**How to check it works:** guide AI-06. Unit tests: `npm test` (7 new).
+
+### 2026-12-08 — AI stage 1: Question bank and Worksheet review page (guide AI-05, branch ai/question-bank)
+**What changed:**
+- New page **Question bank** (`/question-bank`, menu for admins and teachers, with Skill list under it): every worksheet of a subject and year with its review status.
+- New **Worksheet review** page: the PDF beside the questions, **Read with AI** (Gemini), edit each question (answer, accepted forms, marks, main skill + up to 3 extra skills, difficulty), Save draft, Approve, Discard.
+- Teachers review worksheets for the subjects and years they teach; other staff look only.
+- No new database script (uses the two AI scripts already on Staging). The AI call now gives up after 55 seconds (page limit 60).
+- Files: `web/src/app/(portal)/question-bank/` (page.tsx, actions.ts, QuestionEditor.tsx, PdfPages.tsx, ReadWithAI.tsx, question-bank.module.css, [id]/page.tsx, [id]/pdf/route.ts), `web/src/components/AppShell.tsx`, `web/src/lib/ai/readWorksheet.ts`.
+
+**How to check it works:** guide AI-05 section 5.
+
+### 2026-12-08 — AI stage 1: Read with AI (guide AI-04, branch ai/question-bank)
+**What changed:**
+- The AI reader: Google Gemini (free tier, `gemini-3.8-flash`) reads a blank worksheet PDF and returns every question, split into parts, with its answer, accepted forms, marks (1 unless printed), main and extra skills from the skill list, and difficulty. The app checks the answer before using it.
+- Only blank worksheets are sent (the free tier may be used by Google to improve its products). Switch provider before AI marks student work.
+- `npm run ai:read -- "<pdf>"` tries it on your computer and checks the answers against `web/scripts/ai-read-expected/<code>.json` (Y5-A001 added).
+- Settings: `GEMINI_API_KEY` (required), `AI_PROVIDER`, `AI_WORKSHEET_MODEL` in `web/.env.local`.
+- No database change. The Read with AI button comes with the Worksheet review page (next step).
+- Files: `web/src/lib/ai/` (new: readWorksheet.ts, worksheetQuestions.ts, worksheetQuestions.test.ts), `web/scripts/ai-read-worksheet.ts` and `web/scripts/ai-read-expected/` (new), `web/package.json` (`ai:read` script).
+
+**How to check it works:** guide AI-04 section 4. Unit tests: `npm test` (8 new).
+
+### 2026-12-08 — AI stage 1: skill list (guide AI-03, branch ai/question-bank)
+**What changed:**
+- A fixed list of skills per subject and year group, started from the Lesson library's lesson names (e.g. "digits and their places"), with finer skills added by hand (e.g. "partitioning numbers"). Skills are retired, never deleted.
+- Each question has one main skill and up to 3 extra skills. Once a subject and year has a list, questions can only use skills from it.
+- New page **Skill list** (`/question-bank/skills`, in the menu for admins and teachers). Opens on Maths, Year 5.
+- A log table for AI worksheet reads, used from the next step.
+- Database: new script `supabase/migrations/AI/20261204000001_question_bank_skills.sql` (Staging only; after `AI/20261110000001_question_bank.sql`). Safe to run twice. Adds the `skills` and `worksheet_ai_reads` tables and the `question_versions.extra_skills` column, and replaces three question bank functions.
+- Files: `web/src/app/(portal)/question-bank/skills/` (new), `web/src/components/AppShell.tsx` (menu link), `Automation Testing/database/96-question-bank-skills.test.sql` (new), `90-database-checks.test.sql` (38 teacher rules where the AI scripts have run).
+
+**How to check it works:** guide AI-03 section 7. Tests: database test 96 (53 checks; all 1,341 pass on the AI branch, 1,225 on staging).
 
 ### 2026-12-02 — Database guide brought up to date (guide 02)
 **What changed:**

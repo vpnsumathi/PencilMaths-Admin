@@ -36,6 +36,15 @@
 
 -- 1-4. Tables -------------------------------------------------------------------------------------------------
 
+-- Run-order guard (audit, 8 Dec 2026): a newer AI script (20261204000001_question_bank_skills.sql) replaces functions made here. Running this
+-- older script after it would quietly put the old versions back, so it stops instead (nothing is changed).
+do $$
+begin
+  if to_regclass('public.skills') is not null then
+    raise exception 'Stop: the newer AI script 20261204000001_question_bank_skills.sql has already run on this database. Running this older script again would undo it.';
+  end if;
+end $$;
+
 create table if not exists worksheet_versions (
   id uuid primary key default gen_random_uuid(),
   lesson_homework_id uuid not null references lesson_homework(id) on delete cascade,

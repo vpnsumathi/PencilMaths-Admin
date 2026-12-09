@@ -39,8 +39,8 @@ begin
     'teacher_attendance_changes', 'teacher_class_attendance', 'meet_checks', 'meet_call_guests', 'google_link_events',
     -- Extra classes (guide 24)
     'extra_class_events', 'extra_class_students', 'extra_classes',
-    -- Homework, files, attendance, classes, class notes
-    'homework_markups', 'homework_results', 'file_links', 'drive_file_receipts', 'attendance_changes', 'attendance', 'homework_sheets',
+    -- Homework, files, attendance, classes, class notes (the first two: AI marking, guide AI-12, Staging AI branch only)
+    'homework_question_results', 'homework_ai_checks', 'homework_markups', 'homework_results', 'file_links', 'drive_file_receipts', 'attendance_changes', 'attendance', 'homework_sheets',
     'class_note_students', 'class_notes', 'class_sessions',
     -- Batches: Lesson Tracker, Google Classroom, Meet room, lesson plan, class times, members
     'batch_class_dates', 'batch_trackers', 'batch_classrooms', 'batch_meet_rooms', 'batch_lessons', 'batch_topics',

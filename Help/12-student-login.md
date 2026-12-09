@@ -112,6 +112,22 @@ On screens 600px wide or less (phones), the menu moves to the bottom of the scre
 - **Database:** one new call, `my_home()` (script `20261123000001_student_home.sql`), next to the cached `my_dashboard`, `my_students` and `my_unread_messages` the layout already asks. It returns the top 3 homework to do and the total, homework due this week, extra classes in the next 8 days, the next lesson per class, the 2 newest notes and the check-in window. Same homework rule as `my_dashboard` (current classes, set in the last 90 days). Until the script has run the page still works: To do shows the homework count and the other parts are left out.
 - **Code:** `me/page.tsx`, `me/myHome.ts`, `me/myStudents.ts`, and `me/_home/`: `model.ts` (the working out, unit tests in `model.test.ts`), `Hero.tsx`, `Sections.tsx`, `ClassClock.tsx` (the self refresh), `home.module.css`.
 - **Quick test:** sign in as a student with a class today. Before check-in the card shows the time and "Check in from"; at 15 minutes before it shows the big button by itself; To do opens the right homework card (highlighted); a family login shows "Name's day" and switching child changes everything; on a 360px phone there is no sideways scrolling.
+
+### 3.3 My homework: Module and Lesson filters (added 9 Dec 2026)
+
+Under the **Assigned · Submitted · Corrected** tabs, two dropdowns narrow all three lists, so a long list stays easy to read.
+
+| Dropdown | Offers |
+|---|---|
+| **Module** | **All modules**, then each Lesson library module the student has homework from (in Lesson library order), then **Other homework** for homework not made from the Lesson library (only when there is some). With homework in more than one subject the module shows its subject ("Maths · Number") |
+| **Lesson** | **All lessons**, then the lessons of the chosen module. With no module chosen, every lesson, grouped under its module. Off while Other homework is chosen |
+
+- Choosing a lesson also picks its module. **Show all** clears both. The tab counts show what is left after the filter, so the student can see which tab has the homework for that lesson; a tab with nothing says "Nothing here for the module or lesson you chose."
+- The choice is in the address (`?module=…&lesson=…`), so it stays when the tab changes and the browser's Back button undoes it. A choice that is not on offer (an old link, or another child after Switch child) is ignored and everything is shown.
+- The choices come from all of the student's homework on the page (the last 90 days, current classes), not just the open tab, so they don't change from tab to tab. The dropdowns only appear when at least one homework is from the Lesson library.
+- **Database:** one new call, `my_homework_lessons()` (script `20261209000002_my_homework_lessons.sql`): for each homework from the Lesson library, its subject, module, lesson code, lesson name, term and position. Same homework rule as `my_homework()`. Until the script has run the page works as before, without the dropdowns. Nothing else changes; to remove it: `drop function if exists my_homework_lessons();`.
+- **Code:** `me/homework/page.tsx`, `me/homework/filters.ts` (the working out; unit tests in `filters.test.ts`), `me/homework/HomeworkFilters.tsx` (the two dropdowns), `student.module.css` (`.filters`).
+- **Quick test:** sign in as a student with homework from two Lesson library lessons and one ordinary homework. Choose a module: only its homework stays, on every tab, and the counts change. Choose a lesson: only that lesson's homework. Choose Other homework: only the ordinary one. Press **Show all**. Change tab with a lesson chosen: it stays chosen. On a 360px phone the two dropdowns sit one under the other with no sideways scrolling.
 ---
 
 ## 4. Homework hand-in: many files, one PDF
@@ -198,6 +214,7 @@ Run once each, in order, in the Supabase SQL Editor.
 | `20261020000003_student_dashboard_tiles.sql` | `my_dashboard()` with class times, joined date, homework counts and recently marked |
 | `20261020000004_lesson_plan_status.sql` | Topics start Not started; `homework_sheets.topic_id`; existing topic 1 reset (skipped once any topic is completed) |
 | `20261020000005_student_class_schedule.sql` | `my_dashboard()` with each class's current topic |
+| `20261209000002_my_homework_lessons.sql` | `my_homework_lessons()`: the Lesson library module and lesson of each homework, for the My homework filters (section 3.3). New function only |
 
 ---
 

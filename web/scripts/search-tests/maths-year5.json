@@ -1,0 +1,13 @@
+{
+  "note": "Search test (AI plan step 3b, Help/AI/06). Each test is a search a teacher would really type. 'expect' lists the questions that would be a good result, as 'worksheet label' (e.g. 'Y5-A001 8b'); the test passes if any of them is in the top 5. Target: 18 of 20. Write the searches before looking at the results, then fill in 'expect' using the Search page or the worksheet pages. The first five are examples for Y5-A001.",
+  "subject": "maths",
+  "year": 5,
+  "top": 5,
+  "tests": [
+    { "search": "value of a digit", "expect": ["Y5-A001 1", "Y5-A001 2b", "Y5-A001 7a"] },
+    { "search": "partitioning", "expect": ["Y5-A001 8a", "Y5-A001 8b", "Y5-A001 8c"] },
+    { "search": "ten times greater", "expect": ["Y5-A001 6b", "Y5-A001 9"] },
+    { "search": "write a number in digits", "expect": ["Y5-A001 5"] },
+    { "search": "add 10,000 word problem", "expect": ["Y5-A001 4", "Y5-A001 10"] }
+  ]
+}

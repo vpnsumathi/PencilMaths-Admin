@@ -6,6 +6,8 @@ import { HandInForm } from './HandInForm';
 import styles from './handin.module.css';
 
 export const metadata = { title: 'Submit homework' };
+// Submitting can start an AI check that finishes after the page has answered (Help/AI/12-ai-marking.md).
+export const maxDuration = 120;
 
 type Homework = {
   sheet_id: string; title: string; subject: string; set_on: string; due_on: string | null;
@@ -65,4 +67,4 @@ export default async function HandInPage({ params }: { params: Promise<{ code: s
       )}
     </main>
   );
-}
+}

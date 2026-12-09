@@ -1,3 +1,4 @@
+import { Section } from '@/components/Section';
 import ui from '@/components/ui.module.css';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
@@ -28,9 +29,13 @@ export async function PortalAccess({ studentId, authUserId, suggestedEmail }: {
       .eq('auth_user_id', authUserId).neq('id', studentId).order('first_name')
     : { data: [] };
 
+  // A section that starts closed (since 8 Dec 2026); the summary says where the login stands.
+  const summary = login === null ? 'No login yet'
+    : login === 'unknown' ? 'Has a login'
+    : login.accepted ? `Can sign in as ${login.email}` : `Invite sent to ${login.email}, not accepted yet`;
+
   return (
-    <section className={ui.card} style={{ marginBottom: 16, maxWidth: 900 }}>
-      <h2>Student login</h2>
+    <Section id="login" title="Student login" summary={summary}>
       {login === null ? (
         <form action={givePortalAccess}>
           <p className={ui.hint}>
@@ -74,6 +79,6 @@ export async function PortalAccess({ studentId, authUserId, suggestedEmail }: {
           </div>
         </>
       )}
-    </section>
+    </Section>
   );
 }

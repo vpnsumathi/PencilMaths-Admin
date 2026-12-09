@@ -136,6 +136,8 @@ A teacher asks for a revision sheet for one student, and an AI agent builds it f
 
 ## Part 2 (built last): AI first-pass marking
 
+> **Built 9 Dec 2026** on branch `ai/question-bank`, with Gemini for testing (staff-made test hand-ins on Staging only) instead of Claude: see [AI-12 AI first-pass marking](12-ai-marking.md). It is simpler than the plan below in a few places (no scheduled worker: a check that stops is run again from the marking page; no per-homework switch or batch-page badges yet; a separate `my_homework_feedback()` instead of changing `my_homework()`). AI-12 section 10 lists the differences.
+
 When a student hands in a library worksheet, the app sends their PDF and the worksheet's answer key to Claude. The teacher sees question-by-question ticks, a suggested mark and short comments on the marking page, approves or changes them, and **Save & send** delivers the feedback to the student. Branch: `ai/marking-feedback`.
 
 ### The flow
